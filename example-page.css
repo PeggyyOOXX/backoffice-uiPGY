@@ -44,6 +44,156 @@
     inset 0 0 1rem color-mix(in srgb, var(--nav-active-to) 40%, transparent);
 }
 
+/* 篩選卡的外觀：金邊米白卡＋金色緞帶。表格卡與設定卡維持原本的漸層金框，
+   篩選卡在同一條金框上多四層只有它有的東西：
+     ① 米白往奶油的底色漸層
+     ② 右上與左下的金色霧光
+     ③ 一道橫越半張卡的緩弧（background 的圖層）
+     ④ 右上與左下各一條波浪緞帶，各帶兩顆光點（::before／::after）
+
+   ③ 的弧用「圓心擺在卡片外很遠」的大圓畫（半徑 32rem、圓心在卡片上下 30rem），
+   露在卡片裡的只有最平的那一段，所以是緩弧不是圓角。它負責大面積的流動感。
+   ④ 的波浪則是 radial-gradient 畫不出來的東西——放射漸層只能畫同一個方向彎的圓弧，
+   S 形要兩段反向曲率接起來。所以緞帶改成「形狀歸遮罩、顏色歸漸層」：
+   mask-image 是一張只有路徑、沒有顏色的 SVG（alpha 遮罩，裡面一個色碼都沒有，
+   顏色全部還是 token），background 則是從角落往內淡出的金色漸層。兩條線是同一條
+   曲線上下平移 26px 的結果，所以它們平行、不交叉——先前兩條各畫各的，在左下角交叉成
+   一個 X，讀起來像兩條線打架而不是一條緞帶。
+
+   光點是緞帶上反光的那一段，不是貼在上面的圓點：亮色（接近白的淺香檳）畫成沿著曲線拉長的
+   橢圓，再由遮罩裁在線上，所以亮的只有那一截線，兩端自己淡掉——弧線漸層，沒有任何東西
+   超出線外。三種做法都試過才留下這個：接近白的圓點畫在卡片底色上像線斷掉（卡片底色本來
+   就接近白，比它更亮的東西在這張卡上不存在）；把那一截線加粗到 6px 變成一塊帶輪廓的粗東西；
+   遮罩裡放 r=3 的小圓則比線身寬，會在線上鼓出一顆球，而且外圍那圈暈一定畫到線外。
+   亮點能看得出來的前提是角落要先夠金——兩個對角的霧光壓到看得出是金色就是為了這件事
+   （先前只有 38%，整張卡接近白）。 */
+.source-filter.example-filter {
+  padding: 1rem 1.25rem;
+  border-radius: 1rem;
+  isolation: isolate;
+  background:
+    /* 上緣偏右、下緣偏左各一道長弧 */
+    radial-gradient(
+        circle at 78% -30rem,
+        transparent 0 32rem,
+        color-mix(in srgb, var(--nav-active-to) 55%, transparent) 32rem calc(32rem + 1px),
+        transparent calc(32rem + 1px)
+      )
+      padding-box,
+    radial-gradient(
+        circle at 22% calc(100% + 30rem),
+        transparent 0 32rem,
+        color-mix(in srgb, var(--nav-active-to) 55%, transparent) 32rem calc(32rem + 1px),
+        transparent calc(32rem + 1px)
+      )
+      padding-box,
+    /* 兩個對角的金色霧光，緞帶從霧裡穿出去 */
+    radial-gradient(
+        ellipse 30rem 10rem at 100% 0,
+        color-mix(in srgb, var(--nav-active-to) 70%, transparent) 0,
+        color-mix(in srgb, var(--nav-active-to) 28%, transparent) 55%,
+        transparent 100%
+      )
+      padding-box,
+    radial-gradient(
+        ellipse 30rem 10rem at 0 100%,
+        color-mix(in srgb, var(--nav-active-to) 62%, transparent) 0,
+        color-mix(in srgb, var(--nav-active-to) 24%, transparent) 55%,
+        transparent 100%
+      )
+      padding-box,
+    /* 底色：左上近白，往右下轉奶油 */
+    linear-gradient(
+        155deg,
+        var(--card) 0,
+        color-mix(in srgb, var(--nav-active-from) 55%, var(--card)) 45%,
+        color-mix(in srgb, var(--nav-active-from) 95%, var(--card)) 100%
+      )
+      padding-box,
+    /* 金框：與表格卡同一條，不另調 */
+    linear-gradient(
+        160deg,
+        var(--brand-line),
+        var(--nav-active-to) 20%,
+        var(--brand-line) 40%,
+        var(--nav-active-from) 60%,
+        var(--nav-active-to) 80%,
+        var(--brand-line)
+      )
+      border-box;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--card) 85%, transparent),
+    inset 0 0 1rem color-mix(in srgb, var(--nav-active-to) 40%, transparent),
+    var(--shadow-sm);
+}
+
+/* 兩條波浪緞帶共用的畫法：鋪滿整張卡、圓角跟著卡片，顏色與光點由 background 決定，
+   形狀由 mask 決定。mask-size 固定 23 × 8rem，與 SVG 的 viewBox 1:1，所以卡片
+   變寬變高時緞帶不會跟著拉長變形，線寬也不會被橫向拉扁。 */
+.source-filter.example-filter::before,
+.source-filter.example-filter::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  mask-repeat: no-repeat;
+  mask-size: 23rem 8rem;
+}
+
+/* 右上：兩條平行的波浪（2px 與 1px），光點在第一個波峰與出卡片的轉折處。 */
+.source-filter.example-filter::before {
+  mask-position: top right;
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 368 128' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='black' stroke-linecap='round'%3E%3Cpath d='M0 92 C 76 92 92 20 172 16 C 252 12 268 72 308 72 C 340 72 354 48 368 24' stroke-width='2'/%3E%3Cpath d='M0 118 C 76 118 92 46 172 42 C 252 38 268 98 308 98 C 340 98 354 74 368 50' stroke-width='1' opacity='.65'/%3E%3C/g%3E%3C/svg%3E");
+  background:
+    radial-gradient(
+        ellipse 3rem 0.5rem at calc(100% - 12.25rem) 1rem,
+        color-mix(in srgb, var(--card) 85%, var(--nav-active-from)),
+        transparent
+      ),
+    radial-gradient(
+        circle 1.25rem at calc(100% - 1.5rem) 3.5rem,
+        color-mix(in srgb, var(--card) 75%, var(--nav-active-from)),
+        transparent
+      ),
+    radial-gradient(
+        ellipse 26rem 9rem at 100% 0,
+        color-mix(in srgb, var(--brand) 30%, var(--nav-active-to)) 0,
+        color-mix(in srgb, var(--nav-active-to) 75%, transparent) 50%,
+        transparent 100%
+      );
+}
+
+/* 左下：右上那兩條的鏡像，光點落在波谷與左側的波峰。 */
+.source-filter.example-filter::after {
+  mask-position: bottom left;
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 368 128' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='black' stroke-linecap='round'%3E%3Cpath d='M368 36 C 292 36 276 108 196 112 C 116 116 100 56 60 56 C 28 56 14 80 0 104' stroke-width='2'/%3E%3Cpath d='M368 10 C 292 10 276 82 196 86 C 116 90 100 30 60 30 C 28 30 14 54 0 78' stroke-width='1' opacity='.65'/%3E%3C/g%3E%3C/svg%3E");
+  background:
+    radial-gradient(
+        ellipse 3rem 0.5rem at 12.25rem calc(100% - 1rem),
+        color-mix(in srgb, var(--card) 85%, var(--nav-active-from)),
+        transparent
+      ),
+    radial-gradient(
+        ellipse 2.5rem 0.5rem at 3.75rem calc(100% - 4.5rem),
+        color-mix(in srgb, var(--card) 75%, var(--nav-active-from)),
+        transparent
+      ),
+    radial-gradient(
+        ellipse 26rem 9rem at 0 100%,
+        color-mix(in srgb, var(--brand) 30%, var(--nav-active-to)) 0,
+        color-mix(in srgb, var(--nav-active-to) 75%, transparent) 50%,
+        transparent 100%
+      );
+}
+
+/* 欄距維持 8px（篩選列是密集列，比頁面格線窄一階），排與排之間放寬到 12px：
+   卡片變高之後，8px 的上下距離會讓「標籤＋欄位」兩排黏成一團，分不出誰是誰的標籤。 */
+.source-filter.example-filter .source-filter-grid {
+  row-gap: 0.75rem;
+}
+
 /* 列表工具列固定在表格外，位置不隨表格狀態改變（載入與空狀態的規範）。
    工具列的操作都是針對下方的表格，所以它要靠近表格、遠離篩選卡：
    篩選卡 → 工具列 16px（.example-page 的區塊間距），工具列 → 表格 8px，距離比 2:1，
