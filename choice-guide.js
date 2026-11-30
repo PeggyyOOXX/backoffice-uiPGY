@@ -9,6 +9,35 @@ import { guidePage, decisionTable } from "./guide-page.js";
 import "./guide-page.css";
 import "./choice-guide.css";
 
+// 先決定生效方式，再決定控制。判準是設定的性質，不是頁面類型。
+const TIMING = [
+  [
+    "列表上單筆的啟用／停用，與其他欄位無關、隨時改得回來",
+    "<strong>立即生效</strong>：Switch，切完用 Toast 回報",
+    "會員列表的狀態、批量頁的前台顯示；一次只動一筆，誤點馬上切回去就好",
+  ],
+  [
+    "設定頁或表單裡有輸入框",
+    "<strong>按儲存</strong>：Checkbox／Radio／輸入框",
+    "打字本來就要按儲存，混一顆立即生效的開關，使用者分不出哪些已經存了",
+  ],
+  [
+    "欄位彼此牽動，要全部改完才判斷得了對錯",
+    "<strong>按儲存</strong>",
+    "例如「至少保留一種登入方式」；逐項立即生效會卡在不合法的中間狀態",
+  ],
+  [
+    "影響前台所有人，或要一次留一筆操作紀錄",
+    "<strong>按儲存</strong>",
+    "分站設定、存款限制這類，誤點一下就上線的風險太高",
+  ],
+  [
+    "同一張卡片、同一個頁面",
+    "<strong>只能有一種</strong>",
+    "立即生效與按儲存混在一起，使用者不知道哪些已經生效",
+  ],
+];
+
 const DECISION = [
   [
     "一個設定的開或關，改了就生效",
@@ -62,6 +91,10 @@ window.renderChoiceGuide = () =>
       { heading: "開關 Switch", body: switchBody() },
       { heading: "Radio 與 Checkbox", body: choiceBody() },
       {
+        heading: "先決定立即生效還是按儲存",
+        body: `<p class="component-description">這一題先於「用哪個控制」。判準是<strong>設定的性質</strong>，不是頁面類型：一筆、獨立、改得回來的才立即生效，其餘按儲存。</p>${decisionTable(TIMING)}`,
+      },
+      {
         heading: "先決定用哪一個",
         body: `<p class="component-description">判準是<strong>「改了之後要不要再按儲存」</strong>與<strong>「選項互不互斥」</strong>這兩題，不是哪個比較好看。</p>${decisionTable(DECISION)}`,
       },
@@ -94,6 +127,10 @@ window.renderChoiceGuide = () =>
       [
         "Switch 代表立即生效",
         "旁邊不放「確定」按鈕。需要按儲存才生效的開關一律改用 Checkbox，否則使用者會以為已經改好了。",
+      ],
+      [
+        "同一個頁面只有一種生效方式",
+        "有「儲存設定」的頁面裡不放 Switch；立即生效的 Switch 切完一律用 Toast 回報結果。",
       ],
       [
         "關閉不等於停用",

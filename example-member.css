@@ -56,3 +56,8 @@
   color: var(--text);
   overflow-wrap: anywhere;
 }
+
+/* 狀態欄：凍結時開關停用，Tooltip 掛在外層容器（停用的按鈕不觸發滑鼠事件）。 */
+.example-member-page .example-member-switch {
+  display: inline-flex;
+}

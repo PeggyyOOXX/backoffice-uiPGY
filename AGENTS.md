@@ -119,6 +119,7 @@
 - 元件規範一律一元件一頁，用 guide-page.js 的 guidePage() 產生，不得把多個元件串在同一頁。側欄是單一平鋪清單，不放分類標題；項目順序依 Element Plus 的五個分類排列——基礎、表單、資料展示、導覽、回饋，之後接組合範例與頁面示範——這樣 ELEMENT-PLUS-MAPPING.md 可以一對一查表。新增元件時先決定它屬於哪一類，再插進該類的區段內，不要接在清單最後。兩個具名例外：**頁籤 Tabs 排在表格 Table 前面、批量操作 Bulk 緊接在表格後面**——它們都是圍著表格用的（切換同一份資料的切面、一次改多筆），和表格放在一起找得到。
 - 規範頁的骨架固定：外層 .style-guide、標題在 .guide-section-heading > h2、每個區塊是 section.card 並掛上提供內距的 class（.card 本身沒有內距）、卡片內的小節一律 h3、結尾依序是 token-table 的「共用規格」與 guide-rules 的「使用規則」。兩個收尾區塊不可省。改動後跑 node render-check.cjs 與 node nav-check.cjs 回歸。
 - Switch、Radio、Checkbox 共用同一頁「選擇控制」，因為它們是同一個決策：改了要不要再按儲存、選項互不互斥。Switch 代表立即生效，旁邊不放確定按鈕；需要按儲存才生效的開關一律用 Checkbox；複選不得用多個 Switch 排成一列。
+- **立即生效還是按儲存，先於「用哪個控制」決定**，判準是設定的性質，不是頁面類型：①**列表上單筆的啟用／停用**，與其他欄位無關、隨時改得回來（會員列表的狀態、批量頁的前台顯示）→ 立即生效，用 Switch，切完以 Toast 回報（「已啟用會員 ava_chen」）；②**設定頁與表單**，只要符合其一——裡面有輸入框、欄位彼此牽動（例如「至少保留一種登入方式」）、影響前台所有人、要一次留一筆操作紀錄——→ 按「儲存設定」才套用，開或關用 Checkbox，多選一用 Radio；③**同一張卡片、同一個頁面只能有一種生效方式**，不混用——混在一起，使用者分不出哪些已經存了。分站設定與組合範例－混合是②，會員列表與組合範例－批量的列上開關是①。完整決策表在「選擇控制」頁的「先決定立即生效還是按儲存」。
 - CSS 不再寫在 index.html。shell 樣式全部在 `styles/`，載入順序由 `styles/index.css` 的 `@import` 決定，後面覆寫前面；調整順序等同調整層疊優先序。新增 shell 樣式前先查 `styles/README.md` 的「被多處覆寫的選擇器」，改既有檔案，不要再開新區塊疊上去。元件自己的 CSS 由各模組 import，排在 shell 樣式之後。
 - 全域事件一律透過 `delegate.js` 的 `on()` 註冊，不得直接呼叫 `document.addEventListener`。每筆註冊要寫 `owner` 與它負責的 selector（`claims`）；兩個模組宣告同一個 selector 時主控台會警告。主控台輸入 `delegateRegistry()` 可列出目前的擁有權清單。
 - 每個手刻模組的第一行要註明移植時對應的 Element Plus 元件，完整對照見 `ELEMENT-PLUS-MAPPING.md`。正式後台以 Element Plus 為主，手刻只在 EP 沒有對應時保留。

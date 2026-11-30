@@ -27,8 +27,8 @@
   background: var(--line);
 }
 
-.example-mixed-page .guide-switch-rows,
-.example-mixed-page .guide-switch-row + .guide-switch-row {
+/* 開或關的設定一項一列，列距與直排選項相同（12px） */
+.example-mixed-page .example-mixed-toggle + .example-mixed-toggle {
   margin-top: 0.75rem;
 }
 

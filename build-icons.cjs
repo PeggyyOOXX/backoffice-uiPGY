@@ -44,6 +44,11 @@ const ALLOWLIST = [
   ['action', 'print', 'printer', '列印'],
   ['action', 'lock', 'lock', '鎖定'],
   ['action', 'unlock', 'unlock', '解鎖'],
+  // 凍結是帳號層級的處置（擋登入、下注與提款，餘額保留），與 lock（鎖定單一設定）不同。
+  // 凍結的對象是會員帳號，所以用人像加鎖；解凍用同一個人像加勾，兩顆是一組相反的動作，
+  // 輪廓相同只差右下角，一眼看得出是同一件事的兩面。
+  ['action', 'freeze', 'user-lock', '凍結'],
+  ['action', 'unfreeze', 'user-check', '解凍'],
 
   // --- 方向與導覽 ---
   ['nav', 'arrowUp', 'chevron-up', '向上／收合'],

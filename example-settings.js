@@ -8,7 +8,6 @@
 import { tabs, tabPanels } from './tabs.js'
 import { choiceControl } from './choice-controls.js'
 import { uploadSlot } from './upload-guide.js'
-import { tag } from './tag-guide.js'
 import { message } from './message.js'
 import { prepareModal } from './modal-system.js'
 import { icon } from './icons.js'
@@ -100,7 +99,7 @@ const multiSelect = (name, label, options, selected) => `<div class="guide-field
   </select>
 </div>`
 
-const textField = (key, label, value, maxlength) => `<div class="guide-field">
+const textField = (key, label, value, maxlength, cls = '') => `<div class="guide-field${cls ? ' ' + cls : ''}">
   <label for="branch-${key}">${label}</label>
   <input id="branch-${key}" class="guide-input" value="${esc(value)}" maxlength="${maxlength}" data-branch-text="${key}">
 </div>`
@@ -141,14 +140,14 @@ const basePanel = () => `
       <h3 class="example-settings-heading">前台 HEAD</h3>
       <div class="guide-fields">
         ${textField('frontTitle', 'title', draft.frontTitle, 60)}
-        ${textField('frontDescription', 'description', draft.frontDescription, 160)}
+        ${textField('frontDescription', 'description', draft.frontDescription, 160, 'is-span-2')}
       </div>
     </section>
     <section class="card example-settings-card">
       <h3 class="example-settings-heading">後台 HEAD</h3>
       <div class="guide-fields">
         ${textField('backTitle', 'title', draft.backTitle, 60)}
-        ${textField('backDescription', 'description', draft.backDescription, 160)}
+        ${textField('backDescription', 'description', draft.backDescription, 160, 'is-span-2')}
       </div>
     </section>
   </div>
@@ -166,21 +165,31 @@ const basePanel = () => `
   </section>`
 
 // --- 註冊登入設定 ---
-const fieldRow = (mode, field) => {
+// 每個欄位一組三選一：不顯示／選填／必填。
+// 不拆成「顯示勾選＋必填開關」兩個控制：兩個是非值有四種組合，其中「不顯示卻必填」
+// 不存在，還得另外寫規則擋掉；三選一只排得出三種合理狀態。必填也不用開關——
+// 這頁要按儲存才套用，而開關代表切了就生效。
+// 識別欄位（locked）固定為必填、整組停用。「再次確認密碼」沒有必填可言，只有不顯示／顯示。
+const levelOf = state => (!state.enabled ? 'off' : state.required ? 'required' : 'optional')
+
+const levelRow = (mode, field) => {
   const state = draft.modes[mode.key].fields[field.key]
-  return `<div class="example-field-row${field.indent ? ' is-indent' : ''}">
-    ${choiceControl({
-      type: 'checkbox', label: field.label,
-      checked: state.enabled, disabled: !!field.locked,
-      attrs: `data-branch-field="${mode.key}:${field.key}"`,
-    })}
-    ${field.noRequired ? '' : `<div class="example-field-right">
-      ${tag(state.required ? '必填' : '選填', state.required ? 'warning' : 'info')}
-      <button type="button" class="standard-switch" role="switch"
-        aria-checked="${state.required}" aria-label="${esc(field.label)}設為必填"
-        data-branch-required="${mode.key}:${field.key}"
-        ${field.locked || !state.enabled ? 'disabled' : ''}></button>
-    </div>`}
+  const options = field.noRequired
+    ? [['off', '不顯示'], ['optional', '顯示']]
+    : [['off', '不顯示'], ['optional', '選填'], ['required', '必填']]
+  const current = levelOf(state)
+  const id = `branch-level-${mode.key}-${field.key}`
+  // 欄名與選項分成兩欄，所以用 role="radiogroup"＋aria-labelledby 代替 fieldset＋legend：
+  // legend 有自己的排版規則，放不進欄位格線。報讀效果相同（「帳號，選項群組」）。
+  return `<div class="example-level-row${field.indent ? ' is-indent' : ''}">
+    <span class="example-level-name" id="${id}">${esc(field.label)}</span>
+    <div class="choice-group is-inline" role="radiogroup" aria-labelledby="${id}">
+      ${options.map(([value, label]) => choiceControl({
+        type: 'radio', name: id, label,
+        checked: current === value, disabled: !!field.locked,
+        attrs: `data-branch-level="${mode.key}:${field.key}" value="${value}"`,
+      })).join('')}
+    </div>
   </div>`
 }
 
@@ -188,12 +197,14 @@ const modeCard = mode => {
   const state = draft.modes[mode.key]
   return `<section class="card example-mode-card">
     <header class="example-mode-head">
-      <h3>${mode.title}</h3>
-      <button type="button" class="standard-switch" role="switch" aria-checked="${state.on}"
-        aria-label="啟用${mode.title}" data-branch-mode="${mode.key}"></button>
+      ${choiceControl({
+        type: 'checkbox', label: `啟用${mode.title}`, hideLabel: true, checked: state.on,
+        attrs: `id="branch-mode-${mode.key}" data-branch-mode="${mode.key}"`,
+      })}
+      <h3><label for="branch-mode-${mode.key}">${mode.title}</label></h3>
     </header>
     <div class="example-mode-body${state.on ? '' : ' is-disabled'}"${state.on ? '' : ' inert'}>
-      ${mode.fields.map(field => fieldRow(mode, field)).join('')}
+      <div class="example-level-list">${mode.fields.map(field => levelRow(mode, field)).join('')}</div>
     </div>
   </section>`
 }
@@ -201,7 +212,7 @@ const modeCard = mode => {
 const registerPanel = () => `
   <div class="bo-alert is-info example-settings-alert">
     <span class="bo-alert-icon">${icon('info', 20)}</span>
-    <span>至少要保留一種登入方式。關閉的模式不會出現在前台註冊頁，已用該方式註冊的會員仍然可以登入。</span>
+    <span>至少要保留一種登入方式。未勾選的方式不會出現在前台註冊頁，已用該方式註冊的會員仍然可以登入。</span>
   </div>
   ${MODES.map(modeCard).join('')}`
 
@@ -226,9 +237,8 @@ window.renderExampleSettings = () => `<section class="example-page example-setti
     <ul>
       <li><strong>頁籤</strong>：卡片型頁籤，手機改成下拉；頁籤切換不等於儲存</li>
       <li><strong>下拉選單／輸入框</strong>：label 在上、控制在下，與列表頁的篩選列同一套 class</li>
-      <li><strong>選擇控制</strong>：色系與轉換幣值用 Radio（單選、選項少）；註冊欄位用 Checkbox（可複選）</li>
-      <li><strong>開關</strong>：開關管「要不要」，一列一個，左開關右文字，不與 Radio 混用</li>
-      <li><strong>標籤</strong>：必填／選填是唯讀狀態，用標籤不是用按鈕</li>
+      <li><strong>選擇控制</strong>：色系與轉換幣值用 Radio（單選、選項少）；註冊欄位每個一組「不顯示／選填／必填」三選一，欄名與每個選項各自成欄對齊</li>
+      <li><strong>Checkbox 不是開關</strong>：這頁要按「儲存設定」才套用，所以登入方式的啟用用 Checkbox；開關只用在切了就生效的地方</li>
       <li><strong>圖片上傳</strong>：尺寸與容量寫在欄位標題上，上傳前就擋得住錯誤</li>
       <li><strong>行內警示</strong>：說明整段區塊的規則，常駐不消失，所以不是 Toast</li>
       <li><strong>彈窗</strong>：有未儲存變更時切換頁籤會先確認，確認後還原草稿</li>
@@ -269,28 +279,23 @@ onMatch('change', '[data-branch-radio]', (event, input) => {
   redraw()
 }, { owner: 'example-settings' })
 
-onMatch('change', '[data-branch-field]', (event, input) => {
-  const { field, state } = modeField(input.dataset.branchField)
+onMatch('change', '[data-branch-level]', (event, input) => {
+  const { field, state } = modeField(input.dataset.branchLevel)
   if (field.locked) return
-  state.enabled = input.checked
-  // 取消勾選的欄位不會出現在註冊表單上，「必填」就失去意義，一併關掉
-  if (!state.enabled) state.required = false
+  const level = input.getAttribute('value')
+  state.enabled = level !== 'off'
+  state.required = level === 'required'
   redraw()
 }, { owner: 'example-settings' })
 
-onMatch('click', '[data-branch-required]', (event, button) => {
-  if (button.disabled) return
-  const { state } = modeField(button.dataset.branchRequired)
-  state.required = !state.required
-  redraw()
-}, { owner: 'example-settings' })
-
-onMatch('click', '[data-branch-mode]', (event, button) => {
-  const key = button.dataset.branchMode
+// 登入方式要按「儲存設定」才套用，所以用 Checkbox 不用開關（開關代表切了就生效）。
+onMatch('change', '[data-branch-mode]', (event, input) => {
+  const key = input.dataset.branchMode
   const next = !draft.modes[key].on
   // 至少要留一種登入方式，否則前台註冊頁會沒有任何入口
   if (!next && !MODES.some(m => m.key !== key && draft.modes[m.key].on)) {
     message.warning('至少要保留一種登入方式')
+    input.checked = true
     return
   }
   draft.modes[key].on = next

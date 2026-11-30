@@ -50,7 +50,7 @@
 .example-mode-head {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.5rem;
   padding: 0.75rem 1rem;
   border-bottom: 1px solid var(--line);
   background: var(--surface);
@@ -62,8 +62,13 @@
   font-weight: 600;
 }
 
-.example-mode-head .standard-switch {
-  margin-left: auto;
+/* 勾選框在左、標題緊接在右（選擇控制的 8px 間距）；點標題也能勾選 */
+.example-mode-head .choice-control {
+  margin: 0;
+}
+
+.example-mode-head label[for] {
+  cursor: pointer;
 }
 
 .example-mode-body {
@@ -76,49 +81,47 @@
   opacity: 0.45;
 }
 
-.example-field-row {
-  display: flex;
+/* 註冊欄位：欄名一欄、選項一欄。欄名靠左對齊成一條線，選項橫排、
+   每一列都從同一條垂直線開始。欄名欄 8rem 起跳，三張登入方式卡片的選項
+   起點才會一致；欄名變長（其他語系）時欄跟著變寬，不截斷。 */
+.example-level-list {
+  display: grid;
+  grid-template-columns: minmax(8rem, max-content) minmax(0, 1fr);
+  column-gap: 2rem;
+}
+
+.example-level-row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
-  gap: 0.75rem;
   min-height: 2.5rem;
   padding: 0.25rem 0;
   border-bottom: 1px solid var(--line-faint);
 }
 
-.example-field-row:last-child {
+.example-level-row:last-child {
   border-bottom: 0;
 }
 
-.example-field-row.is-indent {
-  padding-left: 2rem;
+.example-level-name {
+  font-size: 0.875rem;
+  color: var(--text);
 }
 
-.example-field-row .choice-control {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-}
-
-.example-field-right {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex: none;
+.example-level-row.is-indent .example-level-name {
+  padding-left: 1.5rem;
 }
 
 @media (max-width: 720px) {
+  /* 手機：欄名自成一行，選項排在下一行 */
+  .example-level-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .example-level-row {
+    row-gap: 0.25rem;
+  }
   .example-settings-pair {
     grid-template-columns: 1fr;
-  }
-  .example-field-row {
-    flex-wrap: wrap;
-    gap: 0.5rem;
-  }
-  .example-field-row.is-indent {
-    padding-left: 1.25rem;
-  }
-  .example-field-right {
-    width: 100%;
-    justify-content: flex-end;
   }
 }

@@ -158,6 +158,13 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* 內容較長的單行欄位（例如 SEO description）佔兩格。手機只有 1 欄，不套用，
+   否則會多長出一條隱形的欄。 */
+@media (min-width: 768px) {
+  .guide-field.is-span-2 {
+    grid-column: span 2;
+  }
+}
 /* 整行的欄位（備註、說明這類多行文字）自己佔一列，不跟短欄位擠同一行。 */
 .guide-field:has(> textarea),
 .guide-field.is-full {

@@ -4,13 +4,14 @@
 // 操作用 onclick 直接掛），而它同時是整站表格與抽屜規範的基準頁——規範的參照物
 // 自己沒有照規範寫。改寫後：表格與分頁用共用元件、操作走事件委派、抽屜沿用共用那一座。
 //
-// 它與「列表型」範例（禮物卡）的差別：欄位多到要橫向捲動且操作欄固定、列上有狀態下拉、
+// 它與「列表型」範例（禮物卡）的差別：欄位多到要橫向捲動且操作欄固定、列上有啟用開關與凍結、
 // 工具列有七顆按鈕且手機要收起來。
 import { dataTable, dataCards, applyPaging, keepTableScroll, PAGE_SIZES } from './data-table.js'
 import { iconButton } from './icon-button.js'
 import { requestExport } from './download-center.js'
 import { message } from './message.js'
 import { icon } from './icons.js'
+import { tooltipAttrs } from './tooltip.js'
 import { filterToggle } from './filter-toggle.js'
 import { onMatch } from './delegate.js'
 import { prepareModal } from './modal-system.js'
@@ -54,7 +55,8 @@ const COLUMNS = [
   { key: 'withdraw', label: '總提款', align: 'right', width: '130px' },
   { key: 'last', label: '最後登入', width: '170px' },
   { key: 'status', label: '狀態', width: '120px' },
-  { key: 'actions', label: '操作', width: '120px', sticky: 'right' },
+  // 三顆圖示鈕：32 × 3 ＋ 間距 8 × 2 ＋ 左右內距 12 × 2
+  { key: 'actions', label: '操作', width: '136px', sticky: 'right' },
 ]
 
 // 會員狀態有三種，列上的下拉與篩選列的下拉吃同一份清單，不各寫一次。
@@ -80,13 +82,24 @@ const visible = () => MEMBERS.filter(u => {
   return true
 })
 
-const statusSelect = u => `<select class="guide-select status-control" data-member-status="${esc(u.uid)}" aria-label="${esc(u.account)} 的狀態">
-  ${STATUSES.map(value => `<option ${u.status === value ? 'selected' : ''}>${value}</option>`).join('')}
-</select>`
+// 啟用／停用是可逆、隨時切換的設定，用開關，切了就生效。
+// 凍結不放進開關：它擋的是登入、下注與提款，要留原因、要確認，是「做決定」而不是「切設定」，
+// 所以走操作欄的凍結鈕＋確認彈窗。凍結中的開關停用（空心），Tooltip 說明要先解凍。
+// 開＝啟用、關＝停用，旁邊不寫文字；凍結中由操作欄的解凍鈕標示。
+const statusSwitch = u => {
+  const frozen = u.status === '凍結'
+  const control = `<button type="button" class="standard-switch" role="switch" aria-checked="${u.status === '啟用'}" aria-label="${esc(u.account)} 帳號啟用"${frozen ? ' disabled' : ''} data-member-status="${esc(u.uid)}"></button>`
+  return frozen
+    ? `<span class="example-member-switch" ${tooltipAttrs('已凍結，解凍後才能切換啟用／停用')}>${control}</span>`
+    : control
+}
 
 const rowActions = u => `<div class="icon-action-group example-member-actions">
   ${iconButton({ icon: icon('edit', 16), label: `編輯 ${u.account}`, kind: 'btn-edit', attrs: `data-member-edit="${esc(u.uid)}"` })}
   ${iconButton({ icon: icon('loginRecord', 16), label: `${u.account} 的登入紀錄`, kind: 'btn-record', attrs: `data-member-records="${esc(u.uid)}"` })}
+  ${u.status === '凍結'
+    ? iconButton({ icon: icon('unfreeze', 16), label: `解凍 ${u.account}`, kind: 'btn-warning', outline: true, attrs: `data-member-unfreeze="${esc(u.uid)}"` })
+    : iconButton({ icon: icon('freeze', 16), label: `凍結 ${u.account}`, kind: 'btn-warning', attrs: `data-member-freeze="${esc(u.uid)}"` })}
 </div>`
 
 const dots = u => u.tags.length
@@ -117,7 +130,7 @@ const table = () => {
       deposit: `<span class="example-amount">${esc(u.deposit)}</span>`,
       withdraw: `<span class="example-amount">${esc(u.withdraw)}</span>`,
       last: `<span class="example-nowrap">${esc(u.last)}</span>`,
-      status: statusSelect(u),
+      status: statusSwitch(u),
       actions: rowActions(u),
     })),
   })
@@ -132,7 +145,7 @@ const cards = () => {
     rows: list.slice(start, start + STATE.pageSize).map(u => ({
       attrs: `data-member-card="${esc(u.uid)}"`,
       title: `<button type="button" class="example-member-link" data-member-summary="${esc(u.uid)}">${esc(u.account)}</button>`,
-      status: statusSelect(u),
+      status: statusSwitch(u),
       // 手機看得到的欄位與桌機表格一樣，順序也一樣，不因為版面窄就省略——
       // 少掉的欄位在手機上就等於查不到，而這一頁的 13 欄都是要拿來比對的資料。
       // UID 也排在這裡（而不是當帳號底下的副標）：它跟其他欄位一樣是「欄名在上、
@@ -205,9 +218,11 @@ const editView = () => {
       <div class="guide-fields">
         ${editField('name', '姓名', editText('name', 'maxlength="30"'), { required: true })}
         ${editField('agent', '上層代理', editText('agent', 'maxlength="30"'), { hint: '留空或填 - 代表直屬總公司' })}
-        ${editField('status', '狀態', `<select id="member-edit-status" class="guide-select" data-member-field="status">
-          ${STATUSES.map(v => `<option ${draft.status === v ? 'selected' : ''}>${esc(v)}</option>`).join('')}
-        </select>`)}
+        ${draft.status === '凍結'
+          ? editReadonly('狀態', '凍結（回列表按解凍才能變更）')
+          : editField('status', '狀態', `<select id="member-edit-status" class="guide-select" data-member-field="status">
+          ${['啟用', '停用'].map(v => `<option ${draft.status === v ? 'selected' : ''}>${esc(v)}</option>`).join('')}
+        </select>`, { hint: '凍結要留原因，請從列表的凍結鈕操作' })}
         ${editField('tags', '會員標籤', `<select id="member-edit-tags" class="guide-select" multiple data-collapse="2" data-clearable data-member-field="tags">
           ${TAG_OPTIONS.map(([name]) => `<option ${draft.tags.includes(name) ? 'selected' : ''}>${esc(name)}</option>`).join('')}
         </select>`)}
@@ -318,7 +333,8 @@ window.renderExampleMember = () => `<section class="example-page example-member-
     <ul>
       <li><strong>表格</strong>：13 欄、固定操作欄、橫向捲動與分頁都在共用的 <code>dataTable()</code> 裡，頁面不自己兜分頁</li>
       <li><strong>抽屜還是獨立頁</strong>：唯讀的會員摘要與登入紀錄用右側抽屜（底部只有「關閉」）；要輸入、要做決定的編輯用獨立表單頁，兩個出口是左上的「返回列表」與底部的「取消／儲存」，不放右上角 X</li>
-      <li><strong>表格內的控制項</strong>：狀態用共用下拉，改了就生效；操作欄是圖示按鈕，各自有 aria-label 與 Tooltip</li>
+      <li><strong>表格內的控制項</strong>：啟用／停用用開關，切了就生效；操作欄是圖示按鈕，各自有 aria-label 與 Tooltip</li>
+      <li><strong>凍結</strong>：會擋住登入與金流、要留原因，所以不放進開關，走操作欄的凍結鈕＋置中確認彈窗；凍結中的開關停用並以 Tooltip 說明，同一個位置換成解凍鈕</li>
       <li><strong>列表工具列</strong>：七顆操作一律從左側排起，位置不隨表格狀態改變；手機把次要操作收進「更多」</li>
       <li><strong>匯出</strong>：建立下載任務，完成後到頁首的下載中心取得</li>
       <li><strong>載入與空狀態</strong>：篩不到資料時表格內顯示「無資料」，工具列與篩選列都不動</li>
@@ -346,6 +362,7 @@ function memberSummary(uid) {
        ['姓名', u.name], ['上層代理', u.agent], ['總餘額', u.balance], ['總存款', u.deposit],
        ['總提款', u.withdraw], ['註冊時間', u.register], ['最後登入', u.last],
        ['註冊 IP', u.regIp], ['最後登入 IP', u.loginIp],
+       ...(u.status === '凍結' && u.freezeReason ? [['凍結原因', u.freezeReason]] : []),
      ].map(field).join('')}</div>`,
     `<button type="button" class="semantic-btn btn-record" data-member-records="${esc(u.uid)}">登入紀錄</button>`)
 }
@@ -503,12 +520,94 @@ onMatch('submit', '[data-member-edit-form]', event => {
   message.success(`已更新會員 ${account}`)
 }, { owner: 'example-member' })
 
-onMatch('change', '[data-member-status]', (event, select) => {
-  const u = MEMBERS.find(item => item.uid === select.dataset.memberStatus)
-  if (!u || u.status === select.value) return
-  u.status = select.value
+onMatch('click', '[data-member-status]', (event, button) => {
+  const u = MEMBERS.find(item => item.uid === button.dataset.memberStatus)
+  if (!u || u.status === '凍結') return
+  u.status = u.status === '啟用' ? '停用' : '啟用'
   redraw()
-  message.success(`已將 ${u.account} 設為${u.status}`)
+  message.success(`已${u.status}會員 ${u.account}`)
+}, { owner: 'example-member' })
+
+// --- 凍結／解凍：要做決定，走置中彈窗（取消在前、主要操作在後） ---
+function confirmDialog({ title, body, confirm, kind, onConfirm }) {
+  const dialog = document.createElement('dialog')
+  dialog.innerHTML = `<form novalidate>
+    <header><h2>${title}</h2></header>
+    <div class="bo-modal-body">${body}</div>
+    <footer>
+      <button type="button" class="semantic-btn btn-neutral" data-example-close>取消</button>
+      <button type="submit" class="semantic-btn ${kind}">${confirm}</button>
+    </footer>
+  </form>`
+  prepareModal(dialog)
+  dialog.querySelector('[data-example-close]').onclick = () => dialog.close()
+  dialog.querySelector('form').onsubmit = submit => {
+    submit.preventDefault()
+    if (onConfirm(dialog) !== false) dialog.close()
+  }
+  dialog.addEventListener('close', () => dialog.remove(), { once: true })
+  document.body.append(dialog)
+  dialog.showModal()
+  return dialog
+}
+
+// 原因必填：blur 驗單格、送出驗整張，錯誤寫在欄位下方，不用 Toast
+const checkReason = textarea => {
+  const text = textarea.value.trim() ? '' : '請輸入凍結原因'
+  textarea.classList.toggle('is-error', !!text)
+  if (text) textarea.setAttribute('aria-invalid', 'true')
+  else textarea.removeAttribute('aria-invalid')
+  textarea.parentElement.querySelector('.error-text').textContent = text
+  return !text
+}
+
+onMatch('click', '[data-member-freeze]', (event, button) => {
+  const u = MEMBERS.find(item => item.uid === button.dataset.memberFreeze)
+  if (!u) return
+  const dialog = confirmDialog({
+    title: '凍結會員',
+    kind: 'btn-warning',
+    confirm: `${icon('freeze')}確認凍結`,
+    body: `<p>確定要凍結 <strong>${esc(u.account)}</strong>（UID ${esc(u.uid)}）嗎？</p>
+      <p>凍結後該會員無法登入、下注與提款，餘額保留不動；解凍後回到凍結前的狀態（目前為「${esc(u.status)}」）。</p>
+      <div class="guide-field">
+        <label for="member-freeze-reason">凍結原因<span class="required-mark" aria-hidden="true"> *</span></label>
+        <textarea id="member-freeze-reason" class="guide-input guide-textarea" name="reason" maxlength="200" aria-describedby="member-freeze-reason-error"></textarea>
+        <small class="error-text" id="member-freeze-reason-error"></small>
+      </div>`,
+    onConfirm: d => {
+      const reason = d.querySelector('[name="reason"]')
+      if (!checkReason(reason)) { reason.focus(); return false }
+      u.before = u.status
+      u.status = '凍結'
+      u.freezeReason = reason.value.trim()
+      redraw()
+      message.success(`已凍結會員 ${u.account}`)
+    },
+  })
+  const reason = dialog.querySelector('[name="reason"]')
+  reason.addEventListener('blur', () => checkReason(reason))
+}, { owner: 'example-member' })
+
+onMatch('click', '[data-member-unfreeze]', (event, button) => {
+  const u = MEMBERS.find(item => item.uid === button.dataset.memberUnfreeze)
+  if (!u) return
+  const next = u.before ?? '啟用'
+  confirmDialog({
+    title: '解凍會員',
+    kind: 'btn-warning outline',
+    confirm: `${icon('unfreeze')}確認解凍`,
+    body: `<p>確定要解凍 <strong>${esc(u.account)}</strong>（UID ${esc(u.uid)}）嗎？</p>
+      <p>解凍後狀態回到「${esc(next)}」，該會員可再登入、下注與提款。</p>
+      ${u.freezeReason ? `<p>凍結原因：${esc(u.freezeReason)}</p>` : ''}`,
+    onConfirm: () => {
+      u.status = next
+      delete u.before
+      delete u.freezeReason
+      redraw()
+      message.success(`已解凍會員 ${u.account}`)
+    },
+  })
 }, { owner: 'example-member' })
 
 onMatch('click', '[data-member-export]', () => requestExport('會員列表'), { owner: 'example-member' })

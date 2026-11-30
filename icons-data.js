@@ -1,6 +1,6 @@
 // 由 build-icons.cjs 產生，請勿手改。來源：Lucide 1.6.0 (ISC)
 //
-// 這份清單就是本專案的圖示許可清單。Lucide 有 1940 個圖示，這裡只收 94 個；
+// 這份清單就是本專案的圖示許可清單。Lucide 有 1940 個圖示，這裡只收 96 個；
 // 要用新的先加進 build-icons.cjs 的 ALLOWLIST 再重跑，不要在頁面上自己拼 svg。
 //
 // 名稱沿用正式後台 SvgIcon 的 camelCase：icon('edit') ↔ <SvgIcon name="edit" />
@@ -182,6 +182,20 @@ export const ICONS = [
     "file": "unlock",
     "label": "解鎖",
     "body": "<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 9.9-1\"/>"
+  },
+  {
+    "group": "action",
+    "name": "freeze",
+    "file": "user-lock",
+    "label": "凍結",
+    "body": "<path d=\"M19 16v-2a2 2 0 0 0-4 0v2\"/><path d=\"M9.5 15H7a4 4 0 0 0-4 4v2\"/><circle cx=\"10\" cy=\"7\" r=\"4\"/><rect x=\"13\" y=\"16\" width=\"8\" height=\"5\" rx=\".899\"/>"
+  },
+  {
+    "group": "action",
+    "name": "unfreeze",
+    "file": "user-check",
+    "label": "解凍",
+    "body": "<path d=\"m16 11 2 2 4-4\"/><path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/>"
   },
   {
     "group": "nav",

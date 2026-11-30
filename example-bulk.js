@@ -281,8 +281,12 @@ onMatch('click', '[data-bulk-action]', (event, button) => {
 onMatch('click', '[data-game-toggle]', (event, button) => {
   const row = STATE.rows.find(r => r.id === button.dataset.id)
   if (!row) return
-  row[button.dataset.key] = !row[button.dataset.key]
+  const key = button.dataset.key
+  row[key] = !row[key]
   refreshList()
+  // 列上的開關是立即生效，切完要回報結果
+  const label = SWITCHES.find(([k]) => k === key)[1]
+  message.success(`已${row[key] ? '開啟' : '關閉'} ${row.name} 的${label}`)
 }, { owner: 'example-bulk' })
 
 onMatch('click', '[data-game-export]', () =>

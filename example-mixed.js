@@ -8,7 +8,7 @@
 // 自製 chrome 的快照彈窗，改寫後全部換成共用元件。
 import { tabs, tabPanels } from './tabs.js'
 import { dataTable } from './data-table.js'
-import { choiceCard } from './choice-controls.js'
+import { choiceCard, choiceControl } from './choice-controls.js'
 import { iconButton } from './icon-button.js'
 import { tag } from './tag-guide.js'
 import { message } from './message.js'
@@ -75,11 +75,11 @@ const dirty = () => snapshot() !== saved
 const restore = () => { const s = JSON.parse(saved); draft = s.draft; rules = s.rules; promotions = s.promotions; sorting = false; errors = {} }
 
 // --- 共用欄位 ---
-const switchRow = (key, label, disabled = false) => `<div class="guide-switch-row">
-  <button type="button" id="mixed-${key}" class="standard-switch" role="switch" aria-checked="${draft[key]}"
-    aria-labelledby="mixed-${key}-label" data-mixed-switch="${key}" ${disabled ? 'disabled' : ''}></button>
-  <label id="mixed-${key}-label" for="mixed-${key}">${label}</label>
-</div>`
+// 這頁按「儲存設定」才套用，所以開或關用 Checkbox，不用 Switch（Switch 代表切了就生效）。
+const toggleRow = (key, label, disabled = false) => `<div class="example-mixed-toggle">${choiceControl({
+  type: 'checkbox', label, checked: !!draft[key], disabled,
+  attrs: `id="mixed-${key}" data-mixed-toggle="${key}"`,
+})}</div>`
 
 const numberField = (key, label, unit, hint, disabled = false) => `<div class="guide-field">
   <label for="mixed-${key}">${label}</label>
@@ -115,7 +115,7 @@ const cards = (key, options) => `<fieldset class="choice-group">
 // --- 各頁籤 ---
 const transferPanel = () => `<section class="card example-settings-card">
   <h3 class="example-settings-heading">轉點規則</h3>
-  ${switchRow('transferEnabled', '開放會員轉點')}
+  ${toggleRow('transferEnabled', '開放會員轉點')}
   <div class="example-mixed-divider" role="separator"></div>
   ${cards('transferRule', {
     legend: '允許轉點的條件',
@@ -129,8 +129,8 @@ const transferPanel = () => `<section class="card example-settings-card">
 
 const depositPanel = () => `<section class="card example-settings-card">
   <h3 class="example-settings-heading">存款限制</h3>
-  ${switchRow('depositEnabled', '開放會員存款')}
-  ${switchRow('limitEnabled', '限制待處理存款筆數', !draft.depositEnabled)}
+  ${toggleRow('depositEnabled', '開放會員存款')}
+  ${toggleRow('limitEnabled', '限制待處理存款筆數', !draft.depositEnabled)}
   <div class="example-mixed-divider" role="separator"></div>
   <div class="guide-fields">
     ${numberField('pendingLimit', '待處理筆數上限', '筆', '可設定 1–100 筆。', !draft.depositEnabled || !draft.limitEnabled)}
@@ -141,7 +141,7 @@ const depositPanel = () => `<section class="card example-settings-card">
 
 const notifyPanel = () => `<section class="card example-settings-card">
   <h3 class="example-settings-heading">作業通知</h3>
-  ${switchRow('notifyEnabled', '接收大額存款通知')}
+  ${toggleRow('notifyEnabled', '接收大額存款通知')}
   <div class="example-mixed-divider" role="separator"></div>
   ${cards('notifyChannel', {
     legend: '接收方式',
@@ -229,7 +229,7 @@ const visiblePromotions = () => promotions.filter(row => filter === '全部' || 
 
 const promotionPanel = () => `<section class="card example-settings-card">
   <h3 class="example-settings-heading">優惠活動</h3>
-  ${switchRow('promotionEnabled', '在前台顯示優惠活動')}
+  ${toggleRow('promotionEnabled', '在前台顯示優惠活動')}
   <div class="guide-fields">
     <div class="guide-field">
       <label for="mixed-category">預設活動分類</label>
@@ -337,10 +337,8 @@ function validate() {
 const TAB_OF = { pendingLimit: 'deposit', minDeposit: 'deposit', maxDeposit: 'deposit', notifyThreshold: 'notify', supportEmail: 'basic', rules: 'rebate' }
 
 // --- 互動 ---
-onMatch('click', '[data-mixed-switch]', (event, button) => {
-  if (button.disabled) return
-  const key = button.dataset.mixedSwitch
-  draft[key] = !draft[key]
+onMatch('change', '[data-mixed-toggle]', (event, input) => {
+  draft[input.dataset.mixedToggle] = input.checked
   redraw()
 }, { owner: 'example-mixed' })
 

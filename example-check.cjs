@@ -347,43 +347,35 @@ assert.ok(q(".example-mode-card"), "應切到註冊登入設定");
 assert.ok(q(".bo-alert.is-info"), "區塊層級的常駐說明應使用行內警示");
 ok("設定頁：無變更時切換頁籤不攔截");
 
-// 鎖定欄位不可取消、不可改必填
-const lockedBox = q('[data-branch-field="account:account"]');
-assert.equal(lockedBox.disabled, true, "帳號是識別欄位，不該能取消勾選");
-assert.equal(q('[data-branch-required="account:account"]').disabled, true,
-  "識別欄位不該能改成選填");
-ok("設定頁：識別欄位鎖定，不能取消也不能改選填");
+// 註冊欄位是三選一：識別欄位固定必填、不顯示時不可能必填
+const level = (key, value) => q(`[data-branch-level="${key}"][value="${value}"]`);
+assert.equal(level("account:account", "required").checked, true, "帳號是識別欄位，固定必填");
+assert.equal(level("account:account", "off").disabled, true, "識別欄位不該能改");
+assert.equal(level("account:passwordConfirm", "required"), null, "再次確認密碼沒有必填可選");
+const firstGroup = q(".example-level-row [role=radiogroup]");
+assert.equal(d.getElementById(firstGroup.getAttribute("aria-labelledby")).textContent.trim(), "帳號",
+  "每組選項要以欄位名稱標示");
+ok("設定頁：識別欄位鎖定為必填");
 
-// 勾選欄位後才能設必填；取消勾選時必填要一起關掉
-const phoneBox = q('[data-branch-field="account:phone"]');
-assert.equal(q('[data-branch-required="account:phone"]').disabled, true,
-  "未勾選的欄位不該能設必填");
-phoneBox.checked = true;
-change(phoneBox);
-const phoneSwitch = q('[data-branch-required="account:phone"]');
-assert.equal(phoneSwitch.disabled, false, "勾選後應可設必填");
-click(phoneSwitch);
-assert.ok(q('[data-branch-field="account:phone"]')
-  .closest(".example-field-row").innerHTML.includes("必填"), "切換後應顯示必填");
-const phoneAgain = q('[data-branch-field="account:phone"]');
-phoneAgain.checked = false;
-change(phoneAgain);
-assert.ok(q('[data-branch-field="account:phone"]')
-  .closest(".example-field-row").innerHTML.includes("選填"),
-  "取消勾選時必填要一起關掉，否則存到的是一個不存在欄位的必填規則");
-ok("設定頁：必填跟著勾選走，取消勾選會一併關掉必填");
+const pickLevel = (key, value) => { const r = level(key, value); r.checked = true; change(r); };
+pickLevel("account:phone", "required");
+assert.equal(level("account:phone", "required").checked, true, "選必填後應保持必填");
+pickLevel("account:phone", "off");
+assert.equal(level("account:phone", "off").checked, true, "改成不顯示");
+assert.equal(level("account:phone", "required").checked, false, "不顯示時不會同時是必填");
+ok("設定頁：三選一只排得出三種合理狀態");
 
 // 至少保留一種登入方式
-assert.equal(q('[data-branch-mode="account"]').getAttribute("aria-checked"), "true");
-click(q('[data-branch-mode="account"]'));
-assert.equal(q('[data-branch-mode="account"]').getAttribute("aria-checked"), "true",
-  "關掉唯一開著的登入方式應被擋下來");
-click(q('[data-branch-mode="phone"]'));
-assert.equal(q('[data-branch-mode="phone"]').getAttribute("aria-checked"), "true",
-  "手機登入應可開啟");
-click(q('[data-branch-mode="account"]'));
-assert.equal(q('[data-branch-mode="account"]').getAttribute("aria-checked"), "false",
-  "還有另一種方式時應可關閉帳號登入");
+const modeBox = key => q(`[data-branch-mode="${key}"]`);
+const toggleMode = key => { const box = modeBox(key); box.checked = !box.checked; change(box); };
+assert.equal(modeBox("account").type, "checkbox", "要按儲存才套用，登入方式用 Checkbox 不用開關");
+assert.equal(modeBox("account").checked, true);
+toggleMode("account");
+assert.equal(modeBox("account").checked, true, "取消唯一勾選的登入方式應被擋下來");
+toggleMode("phone");
+assert.equal(modeBox("phone").checked, true, "手機登入應可勾選");
+toggleMode("account");
+assert.equal(modeBox("account").checked, false, "還有另一種方式時應可取消帳號登入");
 ok("設定頁：至少保留一種登入方式");
 
 // 有未儲存變更時切頁籤要先確認，確認後還原草稿
@@ -623,12 +615,16 @@ host().innerHTML = w.renderExampleMixed();
 assert.ok(q(".example-mixed-page"), "混合型範例畫不出來");
 assert.equal(qa(".example-mixed-page .bo-tab").length, 6, "六個設定頁籤");
 
-// 開關切換會改草稿，存檔列跟著變成「有尚未儲存的變更」
+// 這頁按儲存才套用：開或關用 Checkbox 不用 Switch，勾選只改草稿
+assert.equal(q(".example-mixed-page .standard-switch"), null, "有儲存鈕的頁面不得放 Switch");
 assert.equal(q(".example-mixed-page .example-save-status").textContent, "儲存後才會套用");
-click(q('[data-mixed-switch="transferEnabled"]'));
+const transferBox = q('[data-mixed-toggle="transferEnabled"]');
+assert.equal(transferBox.type, "checkbox");
+transferBox.checked = !transferBox.checked;
+change(transferBox);
 assert.equal(q(".example-mixed-page .example-save-status").textContent, "有尚未儲存的變更");
 assert.equal(q("[data-mixed-save]").disabled, false, "有變更後才可儲存");
-ok("混合型：開關改的是草稿，要按儲存才套用");
+ok("混合型：勾選改的是草稿，要按儲存才套用");
 
 // 存款設定的數值驗證：錯誤要跳到出錯的頁籤並留在欄位下方，不用 Toast
 q('[data-tab-key="deposit"]').click();
@@ -733,13 +729,31 @@ click(q("[data-member-drawer-close]"));
 assert.ok(!q("#detailOverlay").classList.contains("open"));
 ok("搜尋頁：唯讀詳情與登入紀錄都走共用抽屜");
 
-// 列上的狀態下拉改了就生效，並用 Toast 回報
-const statusSelect = q("[data-member-status]");
-statusSelect.value = "停用";
-change(statusSelect);
-assert.ok(qa(".bo-message").some((t) => /已將 .+ 設為停用/.test(t.textContent)),
+// 列上的啟用開關切了就生效，並用 Toast 回報
+const statusSwitch = q(".example-member-page tbody [data-member-status]");
+assert.equal(statusSwitch.getAttribute("role"), "switch", "啟用／停用要用開關");
+click(statusSwitch);
+assert.ok(qa(".bo-message").some((t) => /已停用會員 \S+/.test(t.textContent)),
   "狀態改了要回報，且文案帶受詞");
-ok("搜尋頁：狀態下拉改了就生效");
+ok("搜尋頁：啟用開關切了就生效");
+
+// 凍結要確認並留原因；凍結中的開關停用、Tooltip 掛外層，操作鈕換成解凍
+click(q(".example-member-page tbody [data-member-freeze]"));
+const freezeDialog = d.querySelector("dialog[open]");
+assert.ok(freezeDialog, "凍結要開置中確認彈窗");
+freezeDialog.querySelector("form").dispatchEvent(new w.Event("submit", { bubbles: true, cancelable: true }));
+assert.ok(freezeDialog.open && /請輸入凍結原因/.test(freezeDialog.querySelector(".error-text").textContent),
+  "沒填原因不得送出，錯誤寫在欄位下方");
+freezeDialog.querySelector('[name="reason"]').value = "疑似盜用";
+freezeDialog.querySelector("form").dispatchEvent(new w.Event("submit", { bubbles: true, cancelable: true }));
+assert.ok(qa(".bo-message").some((t) => /已凍結會員 \S+/.test(t.textContent)), "凍結要回報");
+const frozenRow = q(".example-member-page tbody tr");
+assert.ok(frozenRow.querySelector("[data-member-status]").disabled, "凍結中的開關要停用");
+assert.ok(frozenRow.querySelector(".example-member-switch[data-tooltip]"), "停用的開關要用外層 Tooltip 說明原因");
+click(frozenRow.querySelector("[data-member-unfreeze]"));
+d.querySelector("dialog[open] form").dispatchEvent(new w.Event("submit", { bubbles: true, cancelable: true }));
+assert.ok(!q(".example-member-page tbody tr [data-member-status]").disabled, "解凍後開關恢復可操作");
+ok("搜尋頁：凍結走確認彈窗並留原因，解凍回到原狀態");
 
 // 篩不到資料時只有表格內變成空狀態，篩選列與工具列都不動
 const keyword = q("#member-keyword");
@@ -993,11 +1007,13 @@ ok("手機：四個有篩選列的頁面都用同一個共用開關，開得起�
     ok(`審核頁：手機卡片帶齊表格用到的 ${inTable.size} 個欄位，併格但不少放`);
   }
 
-  // 狀態是三選一，列上的下拉與篩選列的下拉要給同一組選項
-  const rowStatus = qa(
-    ".example-member-page .data-card:first-child [data-member-status] option",
-  ).map((o) => o.textContent.trim());
-  assert.deepEqual(rowStatus, ["啟用", "停用", "凍結"], "列上的狀態下拉要有三種狀態");
+  // 卡片與表格一樣：啟用／停用是開關，凍結走操作鈕；篩選列仍可篩三種狀態
+  const cardSwitch = q(".example-member-page .data-card:first-child [data-member-status]");
+  assert.equal(cardSwitch?.getAttribute("role"), "switch", "手機卡片的狀態也要用開關");
+  assert.ok(
+    q(".example-member-page .data-card:first-child :is([data-member-freeze], [data-member-unfreeze])"),
+    "手機卡片也要有凍結／解凍",
+  );
   const filterStatus = qa('.example-member-page [name="status"] option').map((o) =>
     o.textContent.trim(),
   );
