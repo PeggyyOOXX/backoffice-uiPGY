@@ -72,7 +72,7 @@ function paginationBar({ name, page, pageSize, total }) {
  * @param foot       合計列 { label, values: { 欄位key: 值 } }。正式後台 7 個報表頁有這一列，
  *                   由元件統一畫：標籤欄從第一欄跨到第一個有值的欄位之前，且只有它靠左。
  * @param groups     表頭上方的分組列 [{ label, span }]，欄位多到要分群時用（風控審核的
- *                   玩家信息／轉點資訊／設備資訊）。span 的總和必須等於欄數。
+ *                   玩家信息／提款資訊／設備資訊）。span 的總和必須等於欄數。
  * @param scroll     欄位寬度總和超過容器時的橫向捲動：傳 min-width 字串（例如 '2430px'）。
  *                   捲動容器本身可聚焦，鍵盤才捲得動。
  * @param caption    給報讀器的表格說明，視覺上隱藏。

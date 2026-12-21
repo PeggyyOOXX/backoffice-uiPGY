@@ -10,10 +10,10 @@
 // 畫了一組 200px 欄位，連下拉與日期都是用 div 假造的——那正是 dup-check 要擋的事。
 //
 // 正式後台有三處是原型改掉的，頁面上都有標明：搜尋與重置改成帶文字的語意按鈕、
-// 收合鈕要有文字且自成一列、按鈕順序與位置固定（重置在前、搜尋在後、靠右）。
+// 收合鈕改成重置／搜尋那一列最左端的圖示鈕、按鈕順序與位置固定（重置在前、搜尋在後、靠右）。
 import { guidePage, decisionTable } from './guide-page.js'
+import { advancedToggle } from './advanced-filter.js'
 import { icon } from './icons.js'
-import { onMatch } from './delegate.js'
 import './guide-page.css'
 import { demoSection } from './search-demos.js'
 import './search-guide.css'
@@ -68,33 +68,17 @@ const advancedFields = () => `
     </div>
   </div>`
 
-const advancedToggle = (open = false) =>
-  `${icon(open ? 'arrowUp' : 'arrowDown', 16)}${open ? '收合進階條件' : '展開進階條件'}`
-
 const barDemo = () => `<form class="source-filter card example-filter" data-search-demo onsubmit="return false">
   <div class="source-filter-grid">
     ${basicFields()}
     ${advancedFields()}
     <div class="source-filter-actions">
+      ${advancedToggle()}
       <button type="button" class="semantic-btn btn-neutral">${icon('reset')}重置</button>
       <button type="submit" class="semantic-btn btn-search">${icon('search')}搜尋</button>
     </div>
   </div>
-  <div class="source-filter-more">
-    <button type="button" class="semantic-btn btn-neutral outline" data-search-advanced-toggle aria-expanded="false">${advancedToggle()}</button>
-  </div>
 </form>`
-
-// 收合是真的會動的：規範頁上放一顆按不動的按鈕，等於在示範一件規範禁止的事
-//（「權限控制」那一頁才剛寫過「不留按不動的按鈕」）。
-onMatch('click', '[data-search-advanced-toggle]', (event, button) => {
-  const form = button.closest('[data-search-demo]')
-  if (!form) return
-  const open = button.getAttribute('aria-expanded') !== 'true'
-  form.querySelectorAll('[data-search-advanced]').forEach(field => { field.hidden = !open })
-  button.setAttribute('aria-expanded', String(open))
-  button.innerHTML = advancedToggle(open)
-}, { owner: 'search-guide' })
 
 const TYPES = [
   ['文字比對（帳號、UID、訂單號）', '<code>input</code>', '可設 maxLength；不做即時搜尋，按下搜尋才查'],
@@ -145,9 +129,11 @@ window.renderSearchPage = () => guidePage({
     {
       heading: '基本條件與進階條件',
       body: `<p class="component-description"><strong>先問要不要收。</strong>門檻是<strong>佔格數超過 12（6 欄 × 2 排）才設進階區</strong>，以下就全部攤開。66 支用 SearchForm 的 view 裡只有 7 支超過兩排，其餘都不需要收合——而正式後台實際上只有 1 支用了 <code>isAdvanced</code>。收合不是預設行為，是長到讓列表被推出畫面時才用的手段。</p>
-        <p class="component-description"><strong>要收的話，收哪些。</strong>留下「找得到那一筆」的條件（站台、查詢期間、狀態、UID／帳號、上層代理、搜尋欄位），收起「找到之後才用來縮小範圍」的條件（金額區間、IP、設備指紋、次要分類）。這條線就是 <code>playerReport</code> 的分法：5 個基本是誰／在哪／什麼時候，8 個進階全是金額上下限。<strong>不得把身分或期間這類必要條件收起來</strong>——那會讓人連第一筆都查不到。</p>
+        <p class="component-description"><strong>要收的話，收多少。</strong><strong>基本區先補滿兩排（12 格），第 13 格起才收。</strong>基本區留半排空格省不到任何高度，卻讓人以為條件被藏起來了；收合要省的是「多出來的第三排」，不是把第二排挖空。格數夠的話<strong>順序不動</strong>，溢出的那幾格往下收。</p>
+        <p class="component-description"><strong>要收的話，收哪些。</strong>只有在前 12 格排不下必要條件時才調順序：把「找得到那一筆」的條件（站台、查詢期間、狀態、UID／帳號、上層代理、搜尋欄位）往前移，讓「找到之後才用來縮小範圍」的條件（金額區間、IP、設備指紋、次要分類）落到溢出的那一段。這條線就是 <code>playerReport</code> 的分法：5 個基本是誰／在哪／什麼時候，8 個進階全是金額上下限。<strong>不得把身分或期間這類必要條件收起來</strong>——那會讓人連第一筆都查不到。</p>
         ${decisionTable(PLACEMENT, ['這個條件', '放哪裡', '為什麼'])}
-        <p class="component-description">收合鈕<strong>要有文字</strong>（「展開進階條件」／「收合進階條件」）並<strong>自成一列</strong>放在篩選卡底部靠左，不要塞進右下角的按鈕群組——它是對整張篩選卡的操作，不是一個查詢動作，而且那一格只有六分之一欄寬，三顆按鈕擠進去會溢出。正式後台把它做成一顆絕對定位在右上角的圓形箭頭，那顆箭頭不說自己會展開什麼，還會跟右上角其他東西搶位置。</p>
+        <p class="component-description">收合鈕是 <strong>32 × 32 的圖示鈕</strong>，放在<strong>「重置／搜尋」那一列的最左端</strong>。那一列本來就橫跨整個格線、只是靠右對齊，左邊一直是空的——收合鈕放進去不會多吃一排，而與搜尋同列也說明了兩者都是對整張篩選卡的操作。圖示是 Lucide <code>list-filter</code>，說的是「還有篩選條件」，比箭頭貼近這顆鈕在做的事；它不會翻面，所以<strong>開關狀態用語意按鈕既有的兩個變化表示：收合時是次要（描邊）、展開時是實色</strong>，不另外調配色或加背景。</p>
+        <p class="component-description"><strong>名稱帶出還剩幾條。</strong>aria-label 與同文字的 Tooltip 寫「展開進階條件（還有 4 條）」，數量由 <code>advanced-filter.js</code> 從 DOM 算出來、不由頁面傳——加減條件時不會忘記改文案。這一顆是全站唯一只有圖示的收合鈕，所以名稱非說清楚不可：使用者要能不點開就知道裡面還有東西。正式後台把它做成絕對定位在右上角的圓形箭頭，位置會跟右上角其他東西搶，原型不這樣做。</p>
         <p class="component-description">收起來時用 <code>hidden</code> 屬性，不是只把視覺藏掉——報讀器與 Tab 鍵也要跟著看不到，否則焦點會跑進一個看不見的欄位。</p>
         <p class="component-description"><strong>有值就自動展開。</strong>使用者設了進階條件、換頁回來卻看到收合的篩選列，會以為條件被清掉了；反之，收合狀態下仍然生效的條件等於隱形的篩選，查不到資料時完全看不出原因。</p>`,
     },
@@ -183,7 +169,9 @@ window.renderSearchPage = () => guidePage({
     ['標籤與欄位間距', '4px'],
     ['按鈕位置', '格線最後一欄，靠右並貼齊欄位底線'],
     ['按鈕順序', '重置在前、搜尋在後'],
-    ['收合鈕', '自成一列，靠左，含文字'],
+    ['收合鈕', '32 × 32 圖示鈕（list-filter），重置／搜尋那一列最左端'],
+    ['收合鈕狀態', '收合＝次要（描邊），展開＝實色'],
+    ['基本區格數', '補滿兩排（12 格），第 13 格起收進進階'],
     ['進階區預設', '收合（hidden）；有值則自動展開'],
     ['自動刷新間隔', '15 秒'],
   ],
@@ -193,11 +181,13 @@ window.renderSearchPage = () => guidePage({
     ['標籤不得省略只留 placeholder', 'placeholder 填了值就消失，使用者回頭看不出這一格是什麼條件。'],
     ['搜尋與重置要有文字', '篩選列的搜尋是整頁最重要的一次操作，不該讓人猜放大鏡是搜尋還是展開更多條件。'],
     ['重置在前、搜尋在後、靠右', '次要在前、主要在後，與彈窗 footer 同一條規則；位置不隨有沒有進階條件而改變。'],
-    ['收合鈕自成一列且有文字', '它是對整張篩選卡的操作，不是查詢動作；右下角那一格只有六分之一欄寬，塞三顆會溢出。'],
+    ['收合鈕放在重置／搜尋那一列最左端', '那一列本來就橫跨整個格線、左邊空著，放進去不多吃一排；與搜尋同列表示兩者都是對整張篩選卡的操作。'],
+    ['收合鈕的名稱要帶出還剩幾條', '只有圖示，名稱全靠 aria-label 與 Tooltip；使用者要能不點開就知道裡面還有條件。數量由元件從 DOM 算，不由頁面傳。'],
     ['收合用 hidden，不只是視覺藏起來', '報讀器與 Tab 鍵也要跟著看不到，否則焦點會跑進一個看不見的欄位。'],
     ['匯出不放篩選列', '匯出操作的是結果不是條件，放表格外的列表工具列。'],
     ['按下搜尋才查', '邊打邊查會在條件還沒設完時就送出請求，而且列表會在輸入過程中不斷跳動。'],
     ['重置是回到預設值', '有預設值的欄位要回到預設而不是空白，重置後自動查一次。'],
+    ['基本區補滿兩排才收', '基本區留半排空格省不到高度，卻讓人以為條件被藏起來；收合要省的是多出來的第三排。'],
     ['進階條件有值就自動展開', '收合狀態下仍生效的條件等於隱形的篩選，查不到資料時看不出原因。'],
     ['自動刷新預設關閉', '開啟後顯示倒數；彈窗開著時暫停，離開頁面清掉計時器。'],
     ['手機一定要有入口', '720px 以下整列收起，用共用的 filterToggle()，不得各頁自己寫一份。'],

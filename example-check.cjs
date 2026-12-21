@@ -82,6 +82,9 @@ const BULK = "const {selectAllControl,selectRowControl,bulkHeader,selectionOf,ap
 run("filter-toggle.js", ON + ICON, ";window.filterToggle=filterToggle");
 const FILTER = "const filterToggle=window.filterToggle;";
 
+run("advanced-filter.js", ON + ICON + BTN, ";window.advancedToggle=advancedToggle;window.syncAdvanced=syncAdvanced");
+const ADV = "const advancedToggle=window.advancedToggle,syncAdvanced=window.syncAdvanced;";
+
 // --- 受測頁 ---
 run(
   "example-list.js",
@@ -118,7 +121,7 @@ run(
 run("choice-controls.js", "", ";window.choiceCard=choiceCard");
 run(
   "example-member.js",
-  FILTER + TABLE + MSG + ON + ICON + BTN + DL,
+  FILTER + ADV + TABLE + MSG + ON + ICON + BTN + DL,
 );
 run("sortable.js", ON + ICON, ";window.sortable=sortable;window.reorder=reorder");
 run(
@@ -155,6 +158,8 @@ assert.ok(q(".example-list-page"), "列表範例畫不出來");
 assert.ok(q(".source-filter .source-filter-grid"), "篩選列未套用共用的 .source-filter-grid");
 assert.ok(q(".example-toolbar.member-actions"), "列表工具列未套用共用樣式");
 assert.ok(q(".data-table-grid") && q("[data-table-page]"), "表格與分頁應在同一個元件內");
+assert.ok(qa(".example-list-page .filter-field label").some((l) => l.textContent.trim() === "站台"),
+  "禮物卡篩選列少了站台（正式後台 giftCardManagement 的第一格）");
 ok("列表頁：篩選列、工具列、表格＋分頁都套共用元件");
 
 // 包住表格的卡片要留內距。分頁列只帶 margin-top，左右留白一向由外層卡片負責；
@@ -419,6 +424,19 @@ assert.ok(q(".example-bulk-page"), "批量範例畫不出來");
 assert.ok(q(".data-table-grid") && q("[data-table-page]"), "批量頁也要用共用的表格＋分頁");
 assert.equal(qa(".bulk-head").length, 3, "三個開關欄位的表頭都要有批量入口");
 assert.ok(q('[data-bulk-all][data-bulk="game"]'), "缺少全選框");
+{
+  const labels = qa(".example-bulk-page .filter-field label").map((l) => l.textContent.trim());
+  for (const name of ["前台顯示", "首頁推薦", "熱門標記"]) {
+    assert.ok(labels.includes(name), `遊戲列表篩選列少了「${name}」（正式後台 game.vue 的 status／isDisplay／isHot）`);
+  }
+  const before = gameRows().length;
+  const form = q("[data-game-filter]");
+  form.querySelector('[name="hot"]').value = "1";
+  form.dispatchEvent(new w.Event("submit", { bubbles: true, cancelable: true }));
+  assert.ok(gameRows().length < before, "熱門標記要真的篩得到");
+  click(q("[data-game-reset]"));
+}
+ok("批量頁：三個顯示開關同時是欄位與篩選條件");
 ok("批量頁：共用表格＋分頁，三個欄位表頭都有批量入口");
 
 // 沒勾選時，作用於勾選資料的按鈕要停用
@@ -521,6 +539,24 @@ assert.ok(range, "報表缺少共用日期區間");
 assert.equal(range.dataset.maxDays, "90", "查詢區間要宣告天數上限");
 assert.ok(range.hasAttribute("data-past-year"), "查詢區間要同時擋掉未來與一年前");
 ok("報表頁：合計列、查詢區間上限都由共用元件提供");
+
+// 正式後台四個維度各有一組 searchFormConfig：換維度不只換表格，也換條件
+{
+  const labels = () => qa(".example-report-page .filter-field label").map((l) => l.textContent.trim());
+  assert.ok(labels().includes("站台"), "報表篩選列少了站台");
+  assert.ok(!labels().includes("遊戲商"), "總營收維度不該出現遊戲商");
+  assert.ok(!labels().includes("遊戲名稱"), "總營收維度不該出現遊戲名稱");
+  const tab = key => q(`#${"revenue-report"}-tab-${key}`).click();
+  tab("provider");
+  assert.ok(labels().includes("遊戲商"), "遊戲商維度要有遊戲商條件");
+  tab("game");
+  for (const name of ["遊戲類型", "遊戲商", "遊戲名稱"]) {
+    assert.ok(labels().includes(name), `單一遊戲維度少了「${name}」`);
+  }
+  tab("total");
+  assert.ok(labels().includes("站台") && !labels().includes("遊戲名稱"), "換回總營收要收掉多餘條件");
+}
+ok("報表頁：站台固定，其餘條件隨維度變（照四個 searchFormConfig）");
 
 // 負數要用語意色的危險色標出來，不是只靠一個減號
 assert.ok(q(".example-report-page .example-amount.is-negative"),
@@ -658,6 +694,21 @@ ok("混合型：表格裡放輸入欄位，批量套用改全部分類");
 
 // 優惠活動：排序模式才出現拖曳把手，鍵盤也要能調順序
 q('[data-tab-key="promotions"]').click();
+
+// 篩選條件照正式後台 promotionActivity：活動類型與標題是條件，狀態是頁籤
+{
+  const labels = qa("[data-promo-filter] .filter-field label").map((l) => l.textContent.trim());
+  assert.deepEqual(labels, ["活動類型", "標題"], "優惠活動少了活動類型／標題條件");
+  const rows = () => qa(".example-mixed-page [data-promotion-row]").length;
+  const all = rows();
+  const form = q("[data-promo-filter]");
+  form.querySelector('[name="title"]').value = "週末";
+  form.dispatchEvent(new w.Event("submit", { bubbles: true, cancelable: true }));
+  assert.ok(rows() < all, "標題要真的篩得到");
+  click(q("[data-promo-reset]"));
+  assert.equal(rows(), all, "重置要回到完整清單");
+}
+ok("混合型：優惠活動的條件照 promotionActivity，狀態留在頁籤");
 assert.equal(d.querySelector("[data-promotion-drag]"), null, "沒按排序就不該有把手");
 click(q('[data-mixed-promo="sort"]'));
 assert.equal(qa("[data-promotion-drag]").length, 3, "排序模式每列一個把手");
@@ -715,6 +766,102 @@ assert.ok(q('[data-table-page][data-table="member"]'), "分頁由共用表格提
 assert.ok(!/onclick=/.test(q(".example-member-page").innerHTML),
   "操作一律走事件委派，不得用 inline onclick");
 ok("搜尋頁：13 欄共用表格、固定操作欄、分頁與事件委派");
+
+// 篩選條件要與正式後台 membersManagement 的 searchFormConfig 對得上：14 個欄位、佔 15 格。
+// 超過「6 欄 × 2 排」的門檻，所以金額與技術性條件收進進階區。
+{
+  const form = q("[data-member-filter]");
+  const labels = qa("[data-member-filter] .filter-field label").map((l) => l.textContent.trim());
+  for (const name of ["登入 IP", "設備指紋", "金額類型", "金額區間"]) {
+    assert.ok(labels.includes(name), `會員列表篩選列少了「${name}」`);
+  }
+  // 基本區補滿兩排（6 欄 × 2 ＝ 12 格），第 13 格起才收進進階
+  const boxes = qa("[data-member-filter] .filter-field");
+  const advanced = qa("[data-member-filter] [data-search-advanced]");
+  assert.equal(boxes.length - advanced.length, 12,
+    `基本區要補滿兩排 12 格，現在是 ${boxes.length - advanced.length} 格`);
+  assert.equal(advanced.length, boxes.length - 12, "第 13 格起才收進進階");
+  assert.deepEqual(boxes.slice(0, 12).filter((f) => f.hasAttribute("data-search-advanced")), [],
+    "前 12 格不得有收起來的條件——基本區不留空格");
+  assert.ok(advanced.every((f) => f.hidden), "進階條件預設收合，而且用 hidden 屬性");
+  const toggle = form.querySelector("[data-search-advanced-toggle]");
+  assert.ok(labels.indexOf("設備指紋") > labels.indexOf("登入 IP"),
+    "順序不動，溢出的那幾格往下收");
+  // 收合鈕是純圖示：名稱全靠 aria-label 與同文字的 Tooltip，而且要說出還剩幾條。
+  // 瀏覽器裡是 advanced-filter.js 的 MutationObserver 在換頁後補上這串字；
+  // jsdom 這邊整支是同步跑的，微任務不會中途排出來，所以手動呼叫一次。
+  w.syncAdvanced(form);
+  const name = toggle.getAttribute("aria-label");
+  assert.ok(/展開進階條件/.test(name), `收合鈕的 aria-label 要說它會展開什麼，現在是「${name}」`);
+  assert.equal(toggle.getAttribute("data-tooltip"), name, "Tooltip 要和 aria-label 同一串字");
+  assert.ok(new RegExp(`還有 ${advanced.length} 條`).test(name),
+    `收合鈕的名稱要帶出被收起來的條件數（${advanced.length} 條），現在是「${name}」`);
+  assert.equal(toggle.parentElement, form.querySelector(".source-filter-actions"),
+    "收合鈕放在重置／搜尋那一列裡");
+  assert.equal(toggle.parentElement.firstElementChild, toggle,
+    "收合鈕在那一列的最左端，排在重置之前");
+  click(toggle);
+  assert.ok(qa("[data-member-filter] [data-search-advanced]").every((f) => !f.hidden),
+    "按下收合鈕要展開進階條件");
+}
+ok("搜尋頁：14 個篩選條件，金額與技術性條件收進可展開的進階區");
+
+// 進階條件真的會篩，而且有值時會自動展開——收合狀態下生效的條件等於隱形的篩選
+{
+  const form = q("[data-member-filter]");
+  form.querySelector('[name="deviceFingerprint"]').value = "demo-fp-0002";
+  form.dispatchEvent(new w.Event("submit", { bubbles: true, cancelable: true }));
+  assert.equal(qa(".example-member-page tbody tr").length, 1, "設備指紋要真的篩得到");
+  assert.ok(qa("[data-member-filter] [data-search-advanced]").every((f) => !f.hidden),
+    "進階條件有值，重畫後要自動展開");
+  click(q("[data-member-reset]"));
+  assert.ok(qa(".example-member-page tbody tr").length > 1, "重置要回到完整清單");
+}
+ok("搜尋頁：進階條件會篩、有值自動展開、重置回到預設值");
+
+// 篩選列每個欄位一律佔一格：正式後台的 colSpan: 2 不照抄——六欄格線下讓日期與
+// 金額區間撐成兩格會把那一排擠歪，而它們一格也放得下。
+{
+  const withSpan = [];
+  for (const file of fs.readdirSync(".").filter((f) => /\.(js|css)$/.test(f))) {
+    if (fs.readFileSync(file, "utf8").includes("filter-span-2")) withSpan.push(file);
+  }
+  for (const file of fs.readdirSync("styles").filter((f) => f.endsWith(".css"))) {
+    if (fs.readFileSync("styles/" + file, "utf8").includes("filter-span-2")) withSpan.push("styles/" + file);
+  }
+  assert.deepEqual(withSpan, [], "篩選列欄位一律一格，不得再出現 filter-span-2：" + withSpan.join("、"));
+}
+ok("篩選列：每個欄位佔一格，filter-span-2 已全站移除");
+
+// 規範頁的五個示範各對應一支真實 view，標示的「幾個條件 · 佔幾格 · 幾排」要跟
+// 它自己的資料算得出來的一致，否則規範頁會拿一組對不上的數字去跟正式後台對帳。
+{
+  const src = fs.readFileSync("search-demos.js", "utf8").replace(/\r\n/g, "\n");
+  const bad = [];
+  for (const block of src.split(/\n  \{\n/).slice(1)) {
+    const key = (block.match(/key: '([a-z]+)'/) || [])[1];
+    if (!key) continue;
+    const num = (name) => { const m = block.match(new RegExp(name + ": (\\d+)")); return m ? Number(m[1]) : undefined; };
+    const part = (name) => block.includes(name + ": [")
+      ? block.split(name + ": [")[1].split("\n    ],")[0] : "";
+    const basic = part("basic"), advanced = part("advanced");
+    const nBasic = (basic.match(/^      \[/gm) || []).length;
+    const nAdv = (advanced.match(/^      \[/gm) || []).length;
+    const boxes = nBasic + nAdv;
+    const amounts = ((basic + advanced).match(/'amount'/g) || []).length;
+    const say = (m) => bad.push(`${key}：${m}`);
+    if (num("span") !== boxes) say(`span 標 ${num("span")}，實際 ${boxes} 格`);
+    if (num("fields") !== boxes + amounts) say(`fields 標 ${num("fields")}，實際 ${boxes + amounts} 個條件`);
+    if (num("rows") !== Math.ceil(boxes / 6)) say(`rows 標 ${num("rows")}，實際 ${Math.ceil(boxes / 6)} 排`);
+    if (nAdv === 0 && num("rowsClosed") !== undefined) say("沒有進階條件就不該標 rowsClosed");
+    if (nAdv > 0 && num("rowsClosed") !== Math.ceil(nBasic / 6)) say("rowsClosed 與基本區排數不符");
+    // 補滿兩排才收：12 格以內全部攤開，超過的話基本區正好 12 格
+    if (boxes <= 12 && nAdv > 0) say(`只有 ${boxes} 格，兩排放得下，不該設進階區`);
+    if (boxes > 12 && nBasic !== 12) say(`基本區 ${nBasic} 格，應補滿兩排 12 格`);
+  }
+  assert.deepEqual(bad, [], "規範頁示範的數字與資料對不上：\n  " + bad.join("\n  "));
+}
+ok("規範頁：五個示範的條件數／格數／排數與自己的資料一致，且都照「補滿兩排才收」");
 
 // 唯讀詳情走共用抽屜，底部只有關閉（加上一顆帶進下一層的登入紀錄）
 click(q("[data-member-summary]"));
@@ -905,8 +1052,12 @@ ok("搜尋頁：匯出走下載中心");
 
   // 欄位對齊照「表格 Table → 欄位對齊」：要從頭比對的字串靠左、要比大小的數字靠右。
   // 同一個欄位在不同頁面要一致——「上層代理」在會員列表與審核頁都是帳號，兩邊都靠左。
-  const ALIGN_LEFT = /^(UID|帳號|上層代理|上級代理|姓名|名稱|會員編號|轉點 ID|兌換代碼|遊戲商|說明|角色名稱|活動名稱|遊戲分類|遊戲名稱|功能|設備指紋|瀏覽器與版本|會員帳號／真實姓名|註冊／最後登入 IP|IP 地址|轉點渠道)$/;
+  const ALIGN_LEFT = /^(UID|帳號|上層代理|上級代理|姓名|名稱|會員編號|提款 ID|兌換代碼|遊戲商|說明|角色名稱|活動名稱|遊戲分類|遊戲名稱|功能|設備指紋|瀏覽器與版本|會員帳號／真實姓名|註冊／最後登入 IP|IP 地址|提款渠道)$/;
+  // ALIGN_RIGHT 是子字串比對（要抓到「總提款」「有效投注」這種複合欄名），
+  // 所以會誤中「提款 ID」「提款渠道」——它們帶了「提款」兩個字，但一個是單號、一個是名稱。
+  // ALIGN_LEFT 是精確比對的白名單，精確規則優先於啟發式：列在上面就不再套右對齊。
   const ALIGN_RIGHT = /(金額|餘額|存款|提款|面額|數量|筆數|成員數|投注|派彩|營收|佔比|行政費)/;
+  const wantsRight = (label) => !ALIGN_LEFT.test(label) && ALIGN_RIGHT.test(label);
   const misaligned = [];
   for (const file of ["example-member.js", "example-list.js", "example-bulk.js",
     "example-form.js", "example-permission.js", "example-audit.js", "table-guide-page.js"]) {
@@ -915,7 +1066,7 @@ ok("搜尋頁：匯出走下載中心");
       const [, , label, rest] = m;
       const align = (rest.match(/align: '(\w+)'/) || [])[1] || "center";
       if (ALIGN_LEFT.test(label) && align !== "left") misaligned.push(`${file} 的「${label}」應靠左，現在是 ${align}`);
-      if (ALIGN_RIGHT.test(label) && align !== "right") misaligned.push(`${file} 的「${label}」應靠右，現在是 ${align}`);
+      if (wantsRight(label) && align !== "right") misaligned.push(`${file} 的「${label}」應靠右，現在是 ${align}`);
     }
   }
   assert.deepEqual(misaligned, [], "欄位對齊不符規範：\n  " + misaligned.join("\n  "));
@@ -924,7 +1075,7 @@ ok("搜尋頁：匯出走下載中心");
   for (const m of auditSrc.matchAll(/\['(\w+)', '([^']*)', \d+(?:, '(\w+)')?\]/g)) {
     const [, , label, align = "center"] = m;
     if (ALIGN_LEFT.test(label) && align !== "left") misaligned.push(`審核頁的「${label}」應靠左`);
-    if (ALIGN_RIGHT.test(label) && align !== "right") misaligned.push(`審核頁的「${label}」應靠右`);
+    if (wantsRight(label) && align !== "right") misaligned.push(`審核頁的「${label}」應靠右`);
   }
   assert.deepEqual(misaligned, [], "審核頁欄位對齊不符規範：\n  " + misaligned.join("\n  "));
   ok("欄位對齊照用途分三種，同一個欄位在各頁一致");

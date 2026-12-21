@@ -25,7 +25,7 @@ const money = n => Number(n).toLocaleString('en-US')
 
 const TAB_ID = 'mixed-settings'
 const TABS = [
-  { key: 'transfer', label: '轉點設定' },
+  { key: 'transfer', label: '提款設定' },
   { key: 'deposit', label: '存款設定' },
   { key: 'notify', label: '通知設定' },
   { key: 'basic', label: '基本資料' },
@@ -68,6 +68,11 @@ let promotions = clone(DEFAULT_PROMOTIONS)
 let saved = snapshot()
 let errors = {}
 let filter = '全部'
+// 正式後台 promotionActivity 的篩選列有四格：站台、活動類型、狀態、標題。
+// 狀態在這裡是頁籤不是下拉——「看哪一批資料」是頁籤，不是條件（規範頁的決策表）。
+// 站台不放：這一頁是分站設定底下的區塊，站台由頁面本身決定，不是這張列表的條件。
+let promoType = '全部類型'
+let promoTitle = ''
 let sorting = false
 
 function snapshot() { return JSON.stringify({ draft, rules, promotions }) }
@@ -114,15 +119,15 @@ const cards = (key, options) => `<fieldset class="choice-group">
 
 // --- 各頁籤 ---
 const transferPanel = () => `<section class="card example-settings-card">
-  <h3 class="example-settings-heading">轉點規則</h3>
-  ${toggleRow('transferEnabled', '開放會員轉點')}
+  <h3 class="example-settings-heading">提款規則</h3>
+  ${toggleRow('transferEnabled', '開放會員提款')}
   <div class="example-mixed-divider" role="separator"></div>
   ${cards('transferRule', {
-    legend: '允許轉點的條件',
+    legend: '允許提款的條件',
     disabled: !draft.transferEnabled,
     items: [
-      ['passed', '通過稽核後可轉點', '會員需完成稽核條件，才可進行轉點。'],
-      ['all', '不限制稽核狀態', '會員尚未通過稽核時，也允許進行轉點。'],
+      ['passed', '通過稽核後可提款', '會員需完成稽核條件，才可進行提款。'],
+      ['all', '不限制稽核狀態', '會員尚未通過稽核時，也允許進行提款。'],
     ],
   })}
 </section>`
@@ -225,7 +230,33 @@ const PROMO_COLUMNS = () => [
   { key: 'actions', label: '操作', width: '120px' },
 ]
 
-const visiblePromotions = () => promotions.filter(row => filter === '全部' || row.state === filter)
+const visiblePromotions = () => promotions.filter(row =>
+  (filter === '全部' || row.state === filter) &&
+  (promoType === '全部類型' || row.type === promoType) &&
+  (!promoTitle.trim() || row.title.toLowerCase().includes(promoTitle.trim().toLowerCase())))
+
+// 活動類型取自現有活動，不另外維護一份清單——兩份會對不起來。
+const PROMO_TYPES = () => ['全部類型', ...new Set(DEFAULT_PROMOTIONS.map(row => row.type))]
+
+// 設定頁裡的列表也照篩選列那一套 class，不自己排一套。
+const promoFilters = () => `<form class="source-filter card example-filter example-mixed-filter" data-promo-filter>
+  <div class="source-filter-grid">
+    <div class="filter-field">
+      <label for="mixed-promo-type">活動類型</label>
+      <select id="mixed-promo-type" class="control guide-select" name="type">
+        ${PROMO_TYPES().map(v => `<option${promoType === v ? ' selected' : ''}>${esc(v)}</option>`).join('')}
+      </select>
+    </div>
+    <div class="filter-field">
+      <label for="mixed-promo-title">標題</label>
+      <input id="mixed-promo-title" class="control" name="title" value="${esc(promoTitle)}" placeholder="輸入標題" maxlength="50">
+    </div>
+    <div class="source-filter-actions">
+      <button type="button" class="semantic-btn btn-neutral" data-promo-reset>${icon('reset')}重置</button>
+      <button type="submit" class="semantic-btn btn-search">${icon('search')}搜尋</button>
+    </div>
+  </div>
+</form>`
 
 const promotionPanel = () => `<section class="card example-settings-card">
   <h3 class="example-settings-heading">優惠活動</h3>
@@ -239,6 +270,7 @@ const promotionPanel = () => `<section class="card example-settings-card">
     </div>
   </div>
   <div class="example-mixed-divider" role="separator"></div>
+  ${promoFilters()}
   ${tabs({ id: FILTER_TAB_ID, label: '活動狀態', items: FILTERS.map(state => ({ key: state, label: state })), active: filter, variant: 'card', mobile: 'scroll', controls: `${FILTER_TAB_ID}-panel` })}
   <div id="${FILTER_TAB_ID}-panel" role="tabpanel" aria-labelledby="${FILTER_TAB_ID}-tab-${filter}">
   <div class="example-toolbar member-actions">
@@ -371,6 +403,24 @@ onMatch('click', '[data-mixed-rule-apply]', () => {
   for (const rule of rules) rule.rate = value
   redraw()
   message.success(`已將 ${value}% 套用至全部分類`)
+}, { owner: 'example-mixed' })
+
+// 按下搜尋才查，不做邊打邊查
+onMatch('submit', '[data-promo-filter]', (event, form) => {
+  event.preventDefault()
+  promoType = form.querySelector('[name="type"]').value
+  promoTitle = form.querySelector('[name="title"]').value
+  redraw()
+  const n = visiblePromotions().length
+  n ? message.success(`找到 ${n} 筆活動`) : message.info('沒有符合條件的活動')
+}, { owner: 'example-mixed' })
+
+// 重置是回到預設值而不是清空：活動類型的預設是「全部類型」
+onMatch('click', '[data-promo-reset]', () => {
+  promoType = '全部類型'
+  promoTitle = ''
+  redraw()
+  message.info('已重置搜尋條件')
 }, { owner: 'example-mixed' })
 
 // 狀態頁籤只換表格的篩選，不退出排序

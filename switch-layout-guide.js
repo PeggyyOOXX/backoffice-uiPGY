@@ -5,7 +5,7 @@ import { on } from './delegate.js'
 const OWNED = ["[data-switch-layout-demo]"]
 const listen = (type, handler, capture = false) => on(type, handler, { owner: 'switch-layout-guide', claims: OWNED, capture })
 
-const LABELS = ['開放會員轉點', '自動刷新', '會員完成身分驗證後，允許使用轉點功能']
+const LABELS = ['開放會員提款', '自動刷新', '會員完成身分驗證後，允許使用提款功能']
 
 // 四種狀態：可操作的開與關、停用的開與關。可操作是實心、旋鈕帶陰影，停用是淡底描邊的空心，
 // 先分得出能不能按，再由旋鈕位置看出開或關。配色全部在 styles/input-standard-page.css，

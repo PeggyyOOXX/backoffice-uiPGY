@@ -77,6 +77,7 @@ const STATE = {
   total: CARDS.length,
   keyword: '',
   status: '',
+  site: '101 BEST',
 }
 
 const actions = (id, status) => `<div class="icon-action-group example-row-actions">
@@ -109,9 +110,18 @@ const rows = () => visible().map(([id, name, code, face, count, status, claimed,
 
 // 篩選列套站上共用的 .source-filter / .source-filter-grid / .filter-field，
 // 不另外排一套版——規格統一的前提是大家用同一組 class。
+// 站台清單與儀表板、表單頁共用同一組——整個原型只有這三個站台。
+const BRANCHES = ['101 BEST', 'DEMO03', 'VIP CLUB']
+
 const filters = () => `${filterToggle('gift-search-panel')}
   <form id="gift-search-panel" class="source-filter card example-filter" data-gift-filter>
   <div class="source-filter-grid">
+    <div class="filter-field">
+      <label for="gift-site">站台</label>
+      <select id="gift-site" class="control guide-select" name="site" data-filterable>
+        ${BRANCHES.map(name => `<option${STATE.site === name ? ' selected' : ''}>${esc(name)}</option>`).join('')}
+      </select>
+    </div>
     <div class="filter-field">
       <label for="gift-keyword">活動名稱／兌換代碼</label>
       <input id="gift-keyword" class="control" name="keyword" value="${esc(STATE.keyword)}" placeholder="請輸入名稱或代碼" maxlength="40">
@@ -124,7 +134,7 @@ const filters = () => `${filterToggle('gift-search-panel')}
           `<option value="${k}" ${STATE.status === k ? 'selected' : ''}>${label}</option>`).join('')}
       </select>
     </div>
-    <div class="filter-field filter-span-2">
+    <div class="filter-field">
       <label id="gift-date-label">兌換日期區間</label>
       <div class="date-range-host" data-date-range data-empty="true" aria-labelledby="gift-date-label"></div>
     </div>
@@ -227,6 +237,7 @@ const findCard = id => CARDS.find(c => c[0] === id)
 // （例如有個欄位叫 submit，form.submit 就不再是方法），不值得為了短一點冒這個險。
 onMatch('submit', '[data-gift-filter]', (event, form) => {
   event.preventDefault()
+  STATE.site = form.querySelector('[name="site"]').value
   STATE.keyword = form.querySelector('[name="keyword"]').value
   STATE.status = form.querySelector('[name="status"]').value
   STATE.page = 1
@@ -236,16 +247,19 @@ onMatch('submit', '[data-gift-filter]', (event, form) => {
 }, { owner: 'example-list' })
 
 onMatch('click', '[data-gift-reset]', () => {
+  // 重置是回到預設值，不是清空——站台有預設站台（清成空白會查不到任何東西）
   STATE.keyword = ''
   STATE.status = ''
+  STATE.site = BRANCHES[0]
   STATE.page = 1
   const form = document.querySelector('[data-gift-filter]')
   if (form) {
     form.querySelector('[name="keyword"]').value = ''
     form.querySelector('[name="status"]').value = ''
+    form.querySelector('[name="site"]').value = BRANCHES[0]
   }
   redraw()
-  message.info('已清除搜尋條件')
+  message.info('已重置搜尋條件')
 }, { owner: 'example-list' })
 
 onMatch('click', '[data-table-page][data-table="gift"]', (event, button) => {

@@ -1,6 +1,6 @@
 // 兩個組合範例的動線回歸：node workflow-check.cjs
 //
-// 「角色權限」（舊複雜設定）與「轉點審核－風控」（舊審核操作）都是改寫過的頁面，
+// 「角色權限」（舊複雜設定）與「提款審核－風控」（舊審核操作）都是改寫過的頁面，
 // 版面換成共用元件之後，真正要守住的是流程：權限的父子連動、審核的認領與自動刷新。
 const {JSDOM}=require('jsdom');
 const fs=require('fs'),assert=require('node:assert/strict');
@@ -40,6 +40,11 @@ const check=(s,v)=>{q(s).checked=v;q(s).dispatchEvent(new w.Event('change',{bubb
 // === 角色權限（舊「複雜設定」改寫）：列表 → 編輯彈窗 → 權限矩陣 ===
 q('.page').innerHTML=w.renderExamplePermission();
 assert.equal(d.querySelectorAll('[data-role-edit]').length,3,'角色列表應有三筆');
+// 正式後台 rolePermission 的篩選列只有站台一格，一格也要照同一套版面走
+assert.ok(q('[data-role-filter] .source-filter-grid'),'角色權限少了篩選列');
+assert.equal(d.querySelector('[data-role-filter] .filter-field label').textContent.trim(),'站台','篩選列的唯一條件是站台');
+assert.ok(q('[data-role-filter] [data-role-reset]')&&q('[data-role-filter] .btn-search'),'重置在前、搜尋在後');
+assert.ok(q('[data-filter-toggle="role-search-panel"]'),'手機要有共用的篩選列開關');
 assert.equal(d.querySelector('dialog'),null,'一進來只有列表，矩陣在彈窗裡');
 q('[data-role-edit="R-02"]').click();
 assert.ok(q('dialog[open]').textContent.includes('財務專員'),'編輯彈窗要帶角色名稱');
@@ -69,7 +74,7 @@ q('[data-permission-cancel]').click();
 assert.equal(d.querySelector('dialog'),null);
 assert.ok(q('[data-role-list]').textContent.includes('財務專員'),'取消不得改動列表');
 
-// === 轉點審核－風控（舊「審核操作」改寫）===
+// === 提款審核－風控（舊「審核操作」改寫）===
 q('.page').innerHTML=w.renderExampleAudit();
 const risk=a=>q('[data-risk-action="'+a+'"]').click();
 const search=()=>q('[data-risk-search]').dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));
@@ -131,4 +136,4 @@ assert.ok(!/<button/.test(w.emptyState({kind:'empty'}))&&!/<button/.test(w.error
 assert.ok(w.errorState({code:'000005_1',message:'權限不足'}).includes('000005_1 權限不足'),'錯誤碼與敘述同一行，照抄 toast 字串');
 assert.ok(w.errorState({}).includes('API request failed'),'後端沒回訊息時的退路');
 assert.ok(w.errorState({message:'<img src=x onerror=alert(1)>'}).includes('&lt;img'),'後端字串必須轉義');
-setTimeout(()=>{assert.equal(intervals.size,0);assert.equal(q('[data-choice-mixed]').indeterminate,true);console.log('PASS: 動線回歸（角色權限：矩陣父子連動／收合／必填；轉點審核：兩層表頭 17 欄、固定操作欄、分頁、認領、抽屜、15 秒自動刷新與計時器清理；圖示按鈕、表格規格、Tooltip、選擇控制、狀態文案）');dom.window.close()},0);
+setTimeout(()=>{assert.equal(intervals.size,0);assert.equal(q('[data-choice-mixed]').indeterminate,true);console.log('PASS: 動線回歸（角色權限：矩陣父子連動／收合／必填；提款審核：兩層表頭 17 欄、固定操作欄、分頁、認領、抽屜、15 秒自動刷新與計時器清理；圖示按鈕、表格規格、Tooltip、選擇控制、狀態文案）');dom.window.close()},0);

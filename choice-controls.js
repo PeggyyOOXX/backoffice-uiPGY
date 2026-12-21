@@ -40,9 +40,9 @@ export const choiceBody = () => `
   <h3>選項卡片</h3>
   <p class="component-description">選項需要說明、要引導使用者判斷時改用卡片：整張可點、已選狀態明顯。用在設定頁的規則選擇；選項短又沒有說明時仍用上面的一般 Radio。</p>
   <div class="choice-card-grid">
-    ${choiceCard({ name:'guide-card', title:'通過稽核後可轉點', text:'會員需完成稽核條件，才可進行轉點。', checked:true })}
-    ${choiceCard({ name:'guide-card', title:'不限制稽核狀態', text:'會員尚未通過稽核時，也允許進行轉點。' })}
-    ${choiceCard({ name:'guide-card', title:'暫停轉點', text:'需要更高權限才能調整。', disabled:true })}
+    ${choiceCard({ name:'guide-card', title:'通過稽核後可提款', text:'會員需完成稽核條件，才可進行提款。', checked:true })}
+    ${choiceCard({ name:'guide-card', title:'不限制稽核狀態', text:'會員尚未通過稽核時，也允許進行提款。' })}
+    ${choiceCard({ name:'guide-card', title:'暫停提款', text:'需要更高權限才能調整。', disabled:true })}
   </div>
   <h3>錯誤</h3>
   <fieldset class="choice-group is-inline" aria-invalid="true" aria-describedby="choice-guide-error"><legend>代理層級<span class="required-mark" aria-hidden="true"> *</span></legend>${radios('guide-radio-error', [['一般代理','none'],['總代理','none']]).map(choiceControl).join('')}</fieldset>

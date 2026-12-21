@@ -6,23 +6,26 @@
 // 6 欄格線下 38 支一排、10 支兩排、7 支三排，沒有四排（按鈕自成一列，排數＝格數 ÷ 6）。
 // 66 支裡只有 playerReport 一支用了 isAdvanced——正式後台幾乎都是全部攤開。
 import { icon } from './icons.js'
+import { advancedToggle } from './advanced-filter.js'
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 
 let uid = 0
 // 欄位：['標籤', 型別, 選項或 placeholder]
-// 型別 select／input／date／amount，其中 date 與 amount 佔兩格（與正式後台的 colSpan: 2 一致）
+// 型別 select／input／date／amount。每個欄位一律佔一格——正式後台的 colSpan: 2 不照抄：
+// 六欄格線下讓日期與金額區間撐成兩格，會把那一排擠歪，而它們一格也放得下。
+// 所以「佔幾格」＝「有幾個欄位框」，金額區間的上下限算一個框、兩個條件。
 function field([label, type, extra], advanced = false) {
   const id = `sfd-${++uid}`
   const adv = advanced ? ' data-search-advanced hidden' : ''
   if (type === 'date') {
-    return `<div class="filter-field filter-span-2"${adv}>
+    return `<div class="filter-field"${adv}>
       <label id="${id}-label">${esc(label)}</label>
       <div class="date-range-host" data-date-range data-empty="true" aria-labelledby="${id}-label"></div>
     </div>`
   }
   if (type === 'amount') {
-    return `<div class="filter-field filter-span-2 amount-range-field"${adv}>
+    return `<div class="filter-field amount-range-field"${adv}>
       <label for="${id}">${esc(label)}</label>
       <div class="amount-range-control">
         <input id="${id}" class="control amount" placeholder="最低" aria-label="${esc(label)}最低" inputmode="decimal">
@@ -64,8 +67,8 @@ export const DEMOS = [
     key: 'login',
     view: 'loginRecord',
     title: '登入紀錄',
-    fields: 7, span: 8, rows: 2,
-    note: '7 個條件、佔 8 格——登入時間是區間，佔兩格，所以第一排放不下，溢到第二排。12 支是這一型。',
+    fields: 7, span: 7, rows: 2,
+    note: '7 個條件、佔 7 格——六欄放不下第七格，所以溢到第二排。12 支是這一型。',
     basic: [
       ['站台', 'select', ['101 BEST', 'DEMO03']],
       ['帳號類型', 'select', ['全部', '會員', '代理', '管理員']],
@@ -80,19 +83,18 @@ export const DEMOS = [
     key: 'player',
     view: 'playerReport',
     title: '玩家報表',
-    fields: 13, span: 14, rows: 3, rowsClosed: 1,
-    note: '全站唯一有進階條件的一頁。基本 5 個是「誰、在哪、什麼時候」，進階 4 組是金額區間——'
-      + '收起來只剩一排，展開是三排。這就是進階收合唯一成立的情境。',
+    fields: 13, span: 9, rows: 2,
+    note: '13 個條件、佔 9 格（四組金額區間各算一格）。正式後台 66 支裡唯一用了 isAdvanced 的就是這一頁，'
+      + '但那是建立在金額區間撐兩格、要排到三排的前提上；一格一欄之後九格兩排就放得下，'
+      + '照「補滿兩排才收」這條門檻**不需要收合**——這一頁是規範與正式後台刻意不同的地方。',
     basic: [
       ['站台', 'select', ['101 BEST', 'DEMO03']],
       ['UID／帳號', 'input', '請輸入 UID 或帳號'],
       ['上層代理', 'input', '請輸入代理帳號'],
       ['會員層級', 'select', ['全部層級', 'VIP 1', 'VIP 2']],
       ['統計期間', 'date'],
-    ],
-    advanced: [
       ['存款金額', 'amount'],
-      ['轉點金額', 'amount'],
+      ['提款金額', 'amount'],
       ['有效投注', 'amount'],
       ['總輸贏', 'amount'],
     ],
@@ -101,8 +103,10 @@ export const DEMOS = [
     key: 'member',
     view: 'membersManagement',
     title: '會員列表',
-    fields: 14, span: 15, rows: 3, rowsClosed: 2,
-    note: '14 個條件、佔 15 格。正式後台是全部攤開的三排；照「超過兩排才設進階區」這條門檻，金額與技術性條件（金額類型、金額區間、登入 IP、設備指紋）收進進階，剩下的 10 格剛好兩排。',
+    fields: 14, span: 13, rows: 3, rowsClosed: 2,
+    note: '14 個條件、佔 13 格（金額上下限併成一格）。正式後台是全部攤開的三排；'
+      + '照門檻要收，但基本區先補滿兩排 ＝ 12 格，第 13 格（設備指紋）才收進進階——'
+      + '收合要省的是多出來的那一排，不是把第二排挖空。',
     basic: [
       ['站台', 'select', ['101 BEST', 'DEMO03']],
       ['搜尋欄位', 'select', ['會員帳號', 'UID', '手機號碼']],
@@ -113,11 +117,11 @@ export const DEMOS = [
       ['時間類型', 'select', ['註冊時間', '最後登入時間']],
       ['查詢期間', 'date'],
       ['會員標籤', 'select', ['全部標籤', '關注會員', '高價值']],
-    ],
-    advanced: [
       ['金額類型', 'select', ['存款金額', '提款金額', '投注金額']],
       ['金額區間', 'amount'],
       ['登入 IP', 'input', '請輸入 IP'],
+    ],
+    advanced: [
       ['設備指紋', 'input', '請輸入設備指紋'],
     ],
   },
@@ -125,33 +129,32 @@ export const DEMOS = [
     key: 'withdraw',
     view: 'withdrawalRecord',
     title: '提款紀錄',
-    fields: 17, span: 18, rows: 3, rowsClosed: 2,
-    note: '全站最長的篩選列，17 個條件、佔 18 格。基本留「找得到那一筆」的七個（站台、時間類型、期間、UID／帳號、狀態、類型、單號），其餘十格全部是找到之後才用來縮小範圍的，收進進階。',
+    fields: 17, span: 16, rows: 3, rowsClosed: 2,
+    note: '全站最長的篩選列，17 個條件、佔 16 格。補滿兩排 ＝ 12 格，第 13 格起收進進階——'
+      + '溢出的剛好是提款金額、提款帳號、IP 位址、設備指紋，全是找到之後才用來縮小範圍的條件，'
+      + '不必為了收合另外調順序。',
     basic: [
       ['站台', 'select', ['101 BEST', 'DEMO03']],
       ['時間類型', 'select', ['申請時間', '完成時間']],
       ['查詢期間', 'date'],
       ['UID／帳號', 'input', '請輸入 UID 或帳號'],
-      ['轉點狀態', 'select', ['全部狀態', '待審核', '已完成', '已拒絕']],
-      ['轉點類型', 'select', ['全部類型', '一般', '優惠']],
-      ['轉點單號', 'input', '請輸入單號'],
-    ],
-    advanced: [
+      ['提款狀態', 'select', ['全部狀態', '待審核', '已完成', '已拒絕']],
+      ['提款類型', 'select', ['全部類型', '一般', '優惠']],
+      ['提款單號', 'input', '請輸入單號'],
       ['第三方平台', 'select', ['全部平台', '平台 A', '平台 B']],
       ['公司出款', 'select', ['全部', '是', '否']],
       ['出款次數', 'select', ['不限', '首次', '多次']],
       ['帳戶資訊類型', 'select', ['全部', '銀行卡', '電子錢包']],
       ['帳戶名稱', 'input', '請輸入帳戶名稱'],
-      ['轉點金額', 'amount'],
-      ['轉點帳號', 'input', '請輸入轉點帳號'],
+    ],
+    advanced: [
+      ['提款金額', 'amount'],
+      ['提款帳號', 'input', '請輸入提款帳號'],
       ['IP 位址', 'input', '請輸入 IP'],
       ['設備指紋', 'input', '請輸入設備指紋'],
     ],
   },
 ]
-
-const toggleLabel = (open = false) =>
-  `${icon(open ? 'arrowUp' : 'arrowDown', 16)}${open ? '收合進階條件' : '展開進階條件'}`
 
 export function demoBar(demo) {
   const count = demo.fields
@@ -166,13 +169,11 @@ export function demoBar(demo) {
         ${demo.basic.map(f => field(f)).join('')}
         ${(demo.advanced ?? []).map(f => field(f, true)).join('')}
         <div class="source-filter-actions">
+          ${demo.advanced ? advancedToggle() : ''}
           <button type="button" class="semantic-btn btn-neutral">${icon('reset')}重置</button>
           <button type="submit" class="semantic-btn btn-search">${icon('search')}搜尋</button>
         </div>
       </div>
-      ${demo.advanced ? `<div class="source-filter-more">
-        <button type="button" class="semantic-btn btn-neutral outline" data-search-advanced-toggle aria-expanded="false">${toggleLabel()}</button>
-      </div>` : ''}
     </form>
   </section>`
 }

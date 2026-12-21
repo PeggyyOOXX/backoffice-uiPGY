@@ -9,7 +9,7 @@
 // 又自行加了搜尋與鈴鐺——兩者在正式後台都不存在，也沒有任何 API 回得出內容。
 //
 // 真正在跑的只有六個位置，由左到右：
-//   下載中心 → 轉點審核待辦 → 存款審核待辦 → 語系 → 站台時區 → 帳號選單
+//   下載中心 → 提款審核待辦 → 存款審核待辦 → 語系 → 站台時區 → 帳號選單
 import { guidePage, decisionTable } from './guide-page.js'
 import { icon } from './icons.js'
 import { on, onMatch } from './delegate.js'
@@ -31,7 +31,7 @@ const badgeText = count => (count > 99 ? '99+' : String(count))
 // 顯示條件是三個 and：不是系統後台、使用者是 operator、而且有那一頁的 .read 權限——
 // 沒權限就整顆不渲染，不是變灰，與側欄的規則一致。
 const ALERTS = [
-  { key: 'withdrawal', icon: 'withdrawal', label: '待審核轉點', count: 7, route: '組合範例審核' },
+  { key: 'withdrawal', icon: 'withdrawal', label: '待審核提款', count: 7, route: '組合範例審核' },
   { key: 'deposit', icon: 'deposit', label: '待審核存款', count: 128, route: '組合範例審核' },
 ]
 
@@ -141,7 +141,7 @@ const stripDemo = () => `<div class="header-demo">
   </div>
   <ol class="header-demo-legend">
     <li><strong>下載中心</strong>唯一會展開面板的任務清單</li>
-    <li><strong>轉點審核</strong>有待辦數就去處理</li>
+    <li><strong>提款審核</strong>有待辦數就去處理</li>
     <li><strong>存款審核</strong>同上，各自一頁</li>
     <li><strong>語系</strong>原生 select，無框</li>
     <li><strong>站台時區</strong>唯讀文字</li>
@@ -166,7 +166,7 @@ window.renderHeaderPage = () => guidePage({
     {
       heading: '六個位置',
       body: `${stripDemo()}
-        <p class="component-description">順序固定，由左到右：<strong>下載中心 → 轉點審核 → 存款審核 → 語系 → 站台時區 → 帳號</strong>。左邊兩個會變動、需要被看見，右邊三個是解讀整個畫面的前提，帳號永遠在最右。<strong>不得在中間插入新項目</strong>——位置會動的工具列，使用者每次都要重新找。</p>
+        <p class="component-description">順序固定，由左到右：<strong>下載中心 → 提款審核 → 存款審核 → 語系 → 站台時區 → 帳號</strong>。左邊兩個會變動、需要被看見，右邊三個是解讀整個畫面的前提，帳號永遠在最右。<strong>不得在中間插入新項目</strong>——位置會動的工具列，使用者每次都要重新找。</p>
         <p class="component-description">每一顆圖示鈕都是 32 × 32px 的 <code>.icon-btn</code>，圖示 20px，與全站其他按鈕同高。頁首不另設按鈕尺寸。</p>
         <p class="component-description"><strong>最右邊的帳號鈕是圓的，前面有一條分隔線。</strong>左邊三顆是<strong>動作</strong>——有待辦就去處理、下載完了去拿檔案；帳號是<strong>身分</strong>，是「我是誰、用什麼幣別看這些數字」。四顆都做成白底灰框的方鈕時，最右邊那顆會被讀成「第四個待辦」，使用者得先點開才知道它不是。圓形是全網路公認的「這是人」符號，不必學也看得懂；分隔線再把兩類東西斷開。<strong>整個頁首只有這一顆是圓的</strong>，所以圓形在這裡等於身分，不會跟別的東西混淆。</p>
         <p class="component-description"><strong>頁首不放搜尋，也不放鈴鐺。</strong>後台沒有跨頁的全域搜尋可搜——每一頁的搜尋條件都不一樣，而且都已經在那一頁的篩選列裡；鈴鐺則是把「待辦」再包一層：點開一張清單、再點一筆才進得去，比直接點角標多兩步。待辦就是待辦，用角標直接帶到那一頁。</p>`,
@@ -174,10 +174,10 @@ window.renderHeaderPage = () => guidePage({
     {
       heading: '待辦角標 Badge',
       body: `<div class="guide-stage header-badge-stage">
-          <div class="header-alert"><button type="button" class="icon-btn" aria-label="待審核轉點，7 筆">${icon('withdrawal', 20)}<span class="header-badge" aria-hidden="true">7</span></button></div>
+          <div class="header-alert"><button type="button" class="icon-btn" aria-label="待審核提款，7 筆">${icon('withdrawal', 20)}<span class="header-badge" aria-hidden="true">7</span></button></div>
           <div class="header-alert"><button type="button" class="icon-btn" aria-label="待審核存款，128 筆">${icon('deposit', 20)}<span class="header-badge" aria-hidden="true">99+</span></button></div>
           <div class="header-alert"><button type="button" class="icon-btn" aria-label="下載中心，2 個任務處理中">${icon('download', 20)}<span class="header-badge is-task" aria-hidden="true">2</span></button></div>
-          <div class="header-alert"><button type="button" class="icon-btn" aria-label="待審核轉點">${icon('withdrawal', 20)}</button></div>
+          <div class="header-alert"><button type="button" class="icon-btn" aria-label="待審核提款">${icon('withdrawal', 20)}</button></div>
         </div>
         <p class="component-description">兩種顏色、一種形狀：<strong>紅色（--danger）是待辦</strong>，有人在等你處理；<strong>橘色（--warning）是進行中</strong>，系統自己會跑完。沒有第三種顏色——角標不是標籤，不承擔狀態分類。</p>
         <p class="component-description">角標是 <strong>14px 見方、往外推到 -4px、外圈帶 2px 底色環</strong>的一小塊，相鄰按鈕的間距是 8px。那圈環是關鍵：32px 的按鈕上，三個字元的角標一定會碰到圖示的邊角，有了環，圖示才讀得出來是被壓在下面的另一層，而不是跟角標糊成一團——GitHub、Gmail、Element Plus 都是這樣處理。</p>

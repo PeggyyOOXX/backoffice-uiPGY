@@ -5,7 +5,6 @@
 
 
 .risk-search .source-filter-grid>.filter-field{grid-column:auto;grid-row:auto}
-.risk-search .source-filter-grid>.filter-span-2{grid-column:span 2}
 .risk-search .source-filter-actions{grid-row:1/span 4}
 .risk-refresh-row{margin-top:0.75rem;border-top:1px solid var(--line);padding-top:0.75rem}
 .risk-refresh-count{font-size:0.75rem;color:var(--text-muted);margin-left:0.75rem}

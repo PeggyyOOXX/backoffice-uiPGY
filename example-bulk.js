@@ -61,6 +61,10 @@ const STATE = {
   keyword: '',
   vendor: '',
   status: '',
+  // 三個顯示開關的篩選值：'' 全部、'1' 開啟、'0' 關閉（與 OPTIONS 同一組值）
+  front: '',
+  home: '',
+  hot: '',
 }
 
 const visible = () => STATE.rows.filter(row => {
@@ -68,6 +72,10 @@ const visible = () => STATE.rows.filter(row => {
   if (k && !row.name.toLowerCase().includes(k)) return false
   if (STATE.vendor && row.vendor !== STATE.vendor) return false
   if (STATE.status && row.status !== STATE.status) return false
+  // 開關欄位存的是布林，篩選值是 '1' / '0' 字串，比對前先轉成同一種
+  for (const [key] of SWITCHES) {
+    if (STATE[key] !== '' && row[key] !== (STATE[key] === '1')) return false
+  }
   return true
 })
 
@@ -146,6 +154,13 @@ const filters = () => `${filterToggle('game-search-panel')}
           `<option value="${k}"${STATE.status === k ? ' selected' : ''}>${label}</option>`).join('')}
       </select>
     </div>
+    ${SWITCHES.map(([key, label]) => `<div class="filter-field">
+      <label for="game-${key}">${label}</label>
+      <select id="game-${key}" class="control guide-select" name="${key}">
+        <option value="">全部狀態</option>
+        ${OPTIONS.map(([text, value]) => `<option value="${value}"${STATE[key] === value ? ' selected' : ''}>${text}</option>`).join('')}
+      </select>
+    </div>`).join('')}
     <div class="source-filter-actions">
       <button type="button" class="semantic-btn btn-neutral" data-game-reset>${icon('reset')}重置</button>
       <button type="submit" class="semantic-btn btn-search">${icon('search')}搜尋</button>
@@ -212,6 +227,7 @@ onMatch('submit', '[data-game-filter]', (event, form) => {
   STATE.keyword = form.querySelector('[name="keyword"]').value
   STATE.vendor = form.querySelector('[name="vendor"]').value
   STATE.status = form.querySelector('[name="status"]').value
+  for (const [key] of SWITCHES) STATE[key] = form.querySelector(`[name="${key}"]`)?.value ?? ''
   STATE.page = 1
   STATE.total = visible().length
   refreshList()
@@ -220,7 +236,7 @@ onMatch('submit', '[data-game-filter]', (event, form) => {
 }, { owner: 'example-bulk' })
 
 onMatch('click', '[data-game-reset]', () => {
-  Object.assign(STATE, { keyword: '', vendor: '', status: '', page: 1 })
+  Object.assign(STATE, { keyword: '', vendor: '', status: '', front: '', home: '', hot: '', page: 1 })
   STATE.total = visible().length
   redraw()
   message.info('已清除搜尋條件')

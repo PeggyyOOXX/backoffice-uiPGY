@@ -48,7 +48,20 @@ const dataset = key => {
   })
 }
 
-const STATE = { tab: 'total', page: 1, pageSize: PAGE_SIZES[0], currency: 'TWD', provider: '' }
+// 站台清單與儀表板、表單頁共用同一組
+const BRANCHES = ['101 BEST', 'DEMO03', 'VIP CLUB']
+
+// 條件隨維度變，照正式後台四個 searchFormConfig：換維度不只換表格，也換條件——
+// 「遊戲商」這一格在總營收維度沒有意義，留著只會讓人以為它在作用。
+// 站台與查詢區間四個維度都有，所以不列在這裡。
+const TAB_FIELDS = {
+  total: [],
+  type: ['type'],
+  provider: ['provider'],
+  game: ['type', 'provider', 'game'],
+}
+
+const STATE = { tab: 'total', page: 1, pageSize: PAGE_SIZES[0], site: '101 BEST', type: '', provider: '', game: '' }
 
 const money = n => n.toLocaleString('en-US')
 // 金額一律千分位、等寬數字對齊；負數用語意色裡的危險色，不另外調一個紅。
@@ -109,23 +122,34 @@ const report = () => {
 const filters = () => `${filterToggle('report-search-panel')}
   <form id="report-search-panel" class="source-filter card example-filter" data-report-filter>
   <div class="source-filter-grid">
-    <div class="filter-field filter-span-2">
+    <div class="filter-field">
       <label id="report-date-label">查詢區間</label>
       <!-- data-max-days 由共用日期元件擋在日曆上，不是等按下搜尋才報錯 -->
       <div class="date-range-host" data-date-range data-past-year data-max-days="90" aria-labelledby="report-date-label"></div>
     </div>
     <div class="filter-field">
-      <label for="report-currency">幣別</label>
-      <select id="report-currency" class="control guide-select" name="currency">
-        ${['TWD', 'USD', 'THB', 'VND'].map(v => `<option ${STATE.currency === v ? 'selected' : ''}>${v}</option>`).join('')}
+      <label for="report-site">站台</label>
+      <select id="report-site" class="control guide-select" name="site" data-filterable>
+        ${BRANCHES.map(name => `<option${STATE.site === name ? ' selected' : ''}>${esc(name)}</option>`).join('')}
       </select>
     </div>
-    <div class="filter-field">
+    ${TAB_FIELDS[STATE.tab].includes('type') ? `<div class="filter-field">
+      <label for="report-type">遊戲類型</label>
+      <select id="report-type" class="control guide-select" name="type" data-clearable>
+        <option value="">全部類型</option>
+        ${DIMENSION.type[1].map(v => `<option${STATE.type === v ? ' selected' : ''}>${esc(v)}</option>`).join('')}
+      </select>
+    </div>` : ''}
+    ${TAB_FIELDS[STATE.tab].includes('provider') ? `<div class="filter-field">
       <label for="report-provider">遊戲商</label>
       <select id="report-provider" class="control guide-select" name="provider" multiple data-collapse="2" data-filterable data-clearable>
         ${DIMENSION.provider[1].map(v => `<option>${esc(v)}</option>`).join('')}
       </select>
-    </div>
+    </div>` : ''}
+    ${TAB_FIELDS[STATE.tab].includes('game') ? `<div class="filter-field">
+      <label for="report-game">遊戲名稱</label>
+      <input id="report-game" class="control" name="game" value="${esc(STATE.game)}" placeholder="請輸入遊戲名稱" maxlength="40">
+    </div>` : ''}
     <div class="source-filter-actions">
       <button type="button" class="semantic-btn btn-neutral" data-report-reset>${icon('reset')}重置</button>
       <button type="submit" class="semantic-btn btn-search">${icon('search')}搜尋</button>
@@ -173,14 +197,18 @@ const redrawAll = () => {
 
 onMatch('submit', '[data-report-filter]', (event, form) => {
   event.preventDefault()
-  STATE.currency = form.querySelector('[name="currency"]').value
+  const value = name => form.querySelector(`[name="${name}"]`)?.value ?? ''
+  STATE.site = value('site') || BRANCHES[0]
+  STATE.type = value('type')
+  STATE.game = value('game')
   STATE.page = 1
   redraw()
-  message.success(`已查詢 ${STATE.currency} 的${TABS.find(t => t.key === STATE.tab).label}`)
+  message.success(`已查詢 ${STATE.site} 的${TABS.find(t => t.key === STATE.tab).label}`)
 }, { owner: 'example-report' })
 
 onMatch('click', '[data-report-reset]', () => {
-  STATE.currency = 'TWD'
+  // 重置是回到預設值，不是清空——站台有預設站台
+  Object.assign(STATE, { site: BRANCHES[0], type: '', provider: '', game: '' })
   STATE.page = 1
   const form = document.querySelector('[data-report-filter]')
   form?.reset()

@@ -259,7 +259,7 @@ window.renderTokenPage = () =>
         <p class="component-description">正式後台有 <strong>9 個語系</strong>（zh-tw、zh-cn、en-us、vi-vn、ja-jp、ko-kr、km-kh 高棉、bn-bd 孟加拉、fil-ph），同一個 key 的長度差距最多到 <strong>8 倍</strong>：</p>
         ${decisionTable(
           [
-            ['待審核轉點', '5 字元', '英 29／越 26／<strong>高棉 40</strong>／孟加拉 34'],
+            ['待審核提款', '5 字元', '英 29／越 26／<strong>高棉 40</strong>／孟加拉 34'],
             ['會員帳號', '4 字元', '英 14／<strong>越南 20</strong>／孟加拉 16'],
             ['上級設定', '4 字元', '英 19／越 18／<strong>孟加拉 22</strong>'],
           ],
@@ -282,7 +282,7 @@ window.renderTokenPage = () =>
             ['<code>--z-sticky</code> 20', '頁內固定列', '桌機 topbar 與工作區頁籤（頁籤 −1，貼在 topbar 底下）'],
             ['<code>--z-fixed</code> 30', '全畫面固定元素', '桌機側欄；手機的 topbar 那一疊（頁籤列 −1、搜尋開關 −2、背景遮板 −3）'],
             ['<code>--z-popover</code> 40', '氣泡面板', '下載中心、帳號選單；手機展開的篩選列 −1'],
-            ['<code>--z-drawer</code> 50', '右側詳情抽屜', '會員詳情、登入紀錄、轉點明細'],
+            ['<code>--z-drawer</code> 50', '右側詳情抽屜', '會員詳情、登入紀錄、提款明細'],
             ['<code>--z-nav-backdrop</code> 60', '側欄抽屜的遮罩', '手機'],
             ['<code>--z-nav</code> 70', '側欄導覽抽屜', '全站導覽，要蓋過上面全部'],
             ['<code>--z-tooltip</code> 80', 'Tooltip', '附著在哪一層就要在那一層之上，所以數值最大'],

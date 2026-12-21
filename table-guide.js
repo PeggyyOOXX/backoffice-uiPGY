@@ -33,7 +33,7 @@ const RULES = [
 window.tableGuide = () => `<section class="component-example" id="table-guide"><h2>表格 Table</h2><div class="card table-guide">
   <p class="component-description">全站表格共用同一組外觀，以搜尋結果／會員列表為基準。彈窗內的表格套用同一組樣式。</p>
   <div class="table-guide-wrap"><table class="table-guide-sample">
-    <thead><tr>${['轉點 ID','會員帳號','層級','轉點金額','狀態','操作'].map(label => `<th scope="col">${label}</th>`).join('')}</tr></thead>
+    <thead><tr>${['提款 ID','會員帳號','層級','提款金額','狀態','操作'].map(label => `<th scope="col">${label}</th>`).join('')}</tr></thead>
     <tbody>${ROWS.map(([id, account, level, amount, state, tone]) => `<tr><td>${id}</td><td>${account}</td><td>${level}</td><td>${amount}</td><td><span class="badge ${tone}">${state}</span></td><td><div class="icon-action-group" style="justify-content:center">${iconButton({ icon:icon('edit'), label:`編輯 ${id}`, kind:'btn-edit' })}${iconButton({ icon:icon('loginRecord'), label:`檢視紀錄 ${id}`, kind:'btn-record' })}</div></td></tr>`).join('')}</tbody>
     <tfoot><tr><td colspan="3">合計（${ROWS.length} 筆）</td><td>248,500.00</td><td colspan="2"></td></tr></tfoot>
   </table></div>

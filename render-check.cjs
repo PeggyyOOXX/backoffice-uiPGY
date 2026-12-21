@@ -111,8 +111,10 @@ run("token-guide.js", PAGE + ICON);
 run("nav-guide.js", PAGE + ICON);
 run("header.js", PAGE + ON + ICON);
 run("form-guide.js", PAGE + ICON);
-run("search-demos.js", ICON, ";window.demoSection=demoSection");
-run("search-guide.js", PAGE + ON + ICON + "const demoSection=window.demoSection;");
+run("advanced-filter.js", ON + ICON + BTN, ";window.advancedToggle=advancedToggle;window.setAdvancedOpen=setAdvancedOpen;window.syncAdvanced=syncAdvanced");
+const ADV = "const advancedToggle=window.advancedToggle,setAdvancedOpen=window.setAdvancedOpen,syncAdvanced=window.syncAdvanced;";
+run("search-demos.js", ICON + ADV, ";window.demoSection=demoSection");
+run("search-guide.js", PAGE + ON + ICON + ADV + "const demoSection=window.demoSection;");
 run("sortable.js", ON + ICON, ";window.sortable=sortable;window.reorder=reorder");
 run(
   "sortable-guide.js",

@@ -1,0 +1,35 @@
+/* 進階條件收合。版面全部沿用篩選列那一套（.source-filter / .filter-field / .control），
+   這一支只管兩件事：收合鈕在「重置／搜尋」那一列裡的位置，以及讓 hidden 真的藏得住。 */
+
+/* .filter-field 是 display:flex，會蓋掉 hidden 屬性預設的 display:none。
+   收合用 hidden 而不是另一個 class，是為了讓報讀器與 Tab 鍵也跟著看不到。 */
+.source-filter-grid > .filter-field[hidden] {
+  display: none;
+}
+
+/* 收合鈕在的那一列要撐滿整個格線。≥1181px 本來就是 grid-column: 1 / -1，只是
+   justify-self: end 把內容推到右邊（six-column-member-filter.css）；這裡改成 stretch，
+   收合鈕就落在最左端、重置／搜尋留在最右端，中間那段空白本來也沒人用。
+   :has() 的用意是「只有真的有收合鈕的篩選卡才變」——沒有進階區的篩選卡維持原樣。 */
+.source-filter-actions:has(> [data-search-advanced-toggle]) {
+  justify-self: stretch;
+  width: 100%;
+}
+
+/* 1180px 以下，重置／搜尋被釘在最後一欄（strict-four-column-filter-grid.css 的
+   grid-column: N !important）——那一格只有三分之一欄寬，塞不下第三顆。
+   有收合鈕時讓這一列整列展開，三顆才排得開。 */
+@media (max-width: 1180px) {
+  .source-filter-actions:has(> [data-search-advanced-toggle]) {
+    grid-column: 1 / -1 !important;
+    justify-self: stretch !important;
+  }
+}
+
+/* margin-right: auto 把收合鈕頂到最左、其餘按鈕留在右邊；
+   flex: none 是為了 720px 以下——那裡 .source-filter-actions button 有 flex: 1，
+   不擋住的話這顆正方形圖示鈕會被拉成一條。 */
+.source-filter-actions > [data-search-advanced-toggle] {
+  margin-right: auto;
+  flex: none;
+}

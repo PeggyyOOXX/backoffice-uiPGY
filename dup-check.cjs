@@ -59,7 +59,7 @@ const MARKERS = {
   bulk: /bulk-head|data-bulk-action/,
   header: /header-badge|header-popover-panel/,
   form: /form-demo-grid|form-demo-field/,
-  searchForm: /data-search-advanced|source-filter-more/,
+  searchForm: /data-search-advanced(-toggle)?/,
   sortable: /data-sort-handle|data-sort-item/,
   permission: /permission-demo-col|permission-demo-actions/,
   message: /bo-message\b|message\.(success|error|warning|info)/,

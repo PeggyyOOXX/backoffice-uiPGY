@@ -73,9 +73,9 @@ const AGENTS = [
   ["agent_13560", "agent_13560"],
 ];
 const LONG = [
-  ["a", "通過稽核後才可轉點，未達標的會員一律擋下"],
-  ["b", "不限制稽核狀態，會員隨時可轉點"],
-  ["c", "僅限轉點次數未達每日上限的會員，且需為啟用狀態"],
+  ["a", "通過稽核後才可提款，未達標的會員一律擋下"],
+  ["b", "不限制稽核狀態，會員隨時可提款"],
+  ["c", "僅限提款次數未達每日上限的會員，且需為啟用狀態"],
 ];
 
 const options = (items, selected = []) =>
@@ -180,8 +180,8 @@ window.renderSelectAdvanced = () => `<div class="style-guide select-advanced">
     <p class="component-description">選項有明確分類時用 <code>&lt;optgroup&gt;</code>；分類標題只做視覺分組，不可被選取。選項文字本來就長的（規則、說明型選項）加 <code>data-wrap</code> 讓文字換行，不要讓使用者看被截斷的半句話。</p>
     <div class="select-grid">
       ${panel("<optgroup>", "分類標題不可選，搜尋時空的分類自動隱藏。", field({ label: "遊戲商", attrs: "data-filterable", body: groups(PROVIDERS) }))}
-      ${panel("data-wrap", "長選項換行，列高自動撐開。", field({ label: "轉點規則", attrs: "data-wrap data-clearable", body: options(LONG, ["a"]), placeholder: false }))}
-      ${panel("預設（不換行）", "同一份選項不加 data-wrap 時會被截斷，長文字選項不要這樣用。", field({ label: "轉點規則", body: options(LONG, ["a"]), placeholder: false }))}
+      ${panel("data-wrap", "長選項換行，列高自動撐開。", field({ label: "提款規則", attrs: "data-wrap data-clearable", body: options(LONG, ["a"]), placeholder: false }))}
+      ${panel("預設（不換行）", "同一份選項不加 data-wrap 時會被截斷，長文字選項不要這樣用。", field({ label: "提款規則", body: options(LONG, ["a"]), placeholder: false }))}
     </div>
   </section>
 

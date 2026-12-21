@@ -67,9 +67,6 @@
     grid-column: auto !important;
     grid-row: auto !important;
   }
-  .source-filter-grid > .filter-span-2 {
-    grid-column: span 2 !important;
-  }
   .source-filter-actions {
     grid-column: 3 !important;
   }
@@ -88,7 +85,6 @@
     min-height: calc(100vh - 5.875rem);
   }
   .source-filter-grid > .filter-field,
-  .source-filter-grid > .filter-span-2,
   .source-filter-actions {
     grid-column: 1 !important;
   }

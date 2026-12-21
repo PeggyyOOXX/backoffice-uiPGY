@@ -13,6 +13,7 @@ import { message } from './message.js'
 import { icon } from './icons.js'
 import { tooltipAttrs } from './tooltip.js'
 import { filterToggle } from './filter-toggle.js'
+import { advancedToggle } from './advanced-filter.js'
 import { onMatch } from './delegate.js'
 import { prepareModal } from './modal-system.js'
 import './example-page.css'
@@ -39,8 +40,11 @@ const MEMBERS = [
   ['1008725', 'isla_chen', 'agent_45102', 'Isla Chen', ['#22a06b', '#8d63cc'], '2026-09-04 17:26:08', '210.61.148.29', '210.61.148.29', '58,790.00', '164,800.00', '102,400.00', '2026-09-12 16:44:11', '啟用'],
   ['1008619', 'mason_lai', 'agent_20861', 'Mason Lai', ['#d6a13a'], '2026-09-03 12:18:47', '114.136.92.57', '114.136.92.60', '27,340.75', '88,500.00', '55,900.00', '2026-09-11 23:09:54', '停用'],
   ['1008502', 'mia_lin', 'agent_10188', 'Mia Lin', ['#3d6df2'], '2026-09-02 08:54:20', '122.116.73.12', '122.116.73.12', '142,680.00', '436,000.00', '278,300.00', '2026-09-11 19:37:26', '啟用'],
-].map(([uid, account, agent, name, tags, register, regIp, loginIp, balance, deposit, withdraw, last, status]) =>
-  ({ uid, account, agent, name, tags, register, regIp, loginIp, balance, deposit, withdraw, last, status }))
+].map(([uid, account, agent, name, tags, register, regIp, loginIp, balance, deposit, withdraw, last, status], i) =>
+  // 設備指紋在正式後台只是搜尋條件、不是列表欄位，所以這裡只補資料不加欄。
+  // 格式與風控審核頁同一套，兩頁的同名條件看起來才像同一種東西。
+  ({ uid, account, agent, name, tags, register, regIp, loginIp, balance, deposit, withdraw, last, status,
+     fingerprint: `demo-fp-${String(i + 1).padStart(4, '0')}` }))
 
 const COLUMNS = [
   { key: 'uid', label: 'UID', align: 'left', width: '110px' },
@@ -68,17 +72,34 @@ const TAG_NAME = new Map(TAG_OPTIONS.map(([name, color]) => [color, name]))
 const TAG_COLOR = new Map(TAG_OPTIONS.map(([name, color]) => [name, color]))
 
 // view：list ／ edit。正式後台是兩個 route，原型用同一頁切換，動線一樣。
-const STATE = { page: 1, pageSize: PAGE_SIZES[0], keyword: '', status: 'all', view: 'list', editing: null }
+const STATE = {
+  page: 1, pageSize: PAGE_SIZES[0], keyword: '', status: 'all', view: 'list', editing: null,
+  // 進階條件。收合狀態下仍然生效的條件等於隱形的篩選，所以重畫之後要 syncAdvanced()
+  // 把有值的那一區展開——查不到資料時，使用者才看得出是哪一個條件擋掉的。
+  amountType: 'balance', amountMin: '', amountMax: '', loginIp: '', deviceFingerprint: '',
+}
 
 let draft = {}
 let clean = '{}'
 let errors = {}
 const dirty = () => JSON.stringify(draft) !== clean
 
+// 金額欄位是帶千分位的字串，比大小前要先還原成數字——'9,860.50' < '128,420.00'
+// 在字串比較下會是錯的。
+const num = v => Number(String(v).replace(/,/g, '')) || 0
+
 const visible = () => MEMBERS.filter(u => {
   const k = STATE.keyword.trim().toLowerCase()
   if (k && !u.account.toLowerCase().includes(k) && !u.uid.includes(k) && !u.name.toLowerCase().includes(k)) return false
   if (STATE.status !== 'all' && u.status !== STATE.status) return false
+  // 進階條件。金額比的是「金額類型」選到的那一欄，與正式後台的 amountType 一致。
+  const amount = num(u[STATE.amountType] ?? u.balance)
+  if (STATE.amountMin !== '' && amount < num(STATE.amountMin)) return false
+  if (STATE.amountMax !== '' && amount > num(STATE.amountMax)) return false
+  const ip = STATE.loginIp.trim()
+  if (ip && !u.loginIp.includes(ip) && !u.regIp.includes(ip)) return false
+  const fp = STATE.deviceFingerprint.trim().toLowerCase()
+  if (fp && !u.fingerprint.toLowerCase().includes(fp)) return false
   return true
 })
 
@@ -291,19 +312,34 @@ const filters = () => `${filterToggle('member-search-panel')}
           <option>一般會員</option><option>關注會員</option><option>高價值</option><option>新註冊</option>
         </select>
       </div>
+      <!-- 14 個欄位佔 13 格（金額上下限併成一格）。基本區先補滿兩排 ＝ 12 格，
+           第 13 格起才收進進階——空在那裡的格子不會讓人比較好找條件，
+           但多出來的那一排會把列表推出畫面。順序不動，溢出的那幾個往下收。 -->
       <div class="filter-field">
-        <label for="member-amount-type">金額範圍</label>
-        <select id="member-amount-type" class="control guide-select"><option>總餘額</option><option>總存款</option><option>總提款</option></select>
+        <label for="member-amount-type">金額類型</label>
+        <select id="member-amount-type" class="control guide-select" name="amountType">
+          ${[['balance', '總餘額'], ['deposit', '總存款'], ['withdraw', '總提款']]
+            .map(([v, label]) => `<option value="${v}"${STATE.amountType === v ? ' selected' : ''}>${label}</option>`).join('')}
+        </select>
       </div>
       <div class="filter-field amount-range-field">
-        <label for="member-amount-min">最低／最高金額</label>
+        <label for="member-amount-min">金額區間</label>
         <div class="amount-range-control">
-          <input id="member-amount-min" class="control amount" placeholder="最低" aria-label="最低金額" inputmode="decimal">
+          <input id="member-amount-min" class="control amount" name="amountMin" value="${esc(STATE.amountMin)}" placeholder="最低" aria-label="最低金額" inputmode="decimal">
           <span>～</span>
-          <input class="control amount" placeholder="最高" aria-label="最高金額" inputmode="decimal">
+          <input class="control amount" name="amountMax" value="${esc(STATE.amountMax)}" placeholder="最高" aria-label="最高金額" inputmode="decimal">
         </div>
       </div>
+      <div class="filter-field">
+        <label for="member-login-ip">登入 IP</label>
+        <input id="member-login-ip" class="control" name="loginIp" value="${esc(STATE.loginIp)}" placeholder="輸入登入 IP" maxlength="45">
+      </div>
+      <div class="filter-field" data-search-advanced hidden>
+        <label for="member-device">設備指紋</label>
+        <input id="member-device" class="control" name="deviceFingerprint" value="${esc(STATE.deviceFingerprint)}" placeholder="輸入設備指紋" maxlength="64">
+      </div>
       <div class="source-filter-actions">
+        ${advancedToggle('member-search-panel')}
         <button type="button" class="semantic-btn btn-neutral" data-member-reset>${icon('reset')}重置</button>
         <button type="submit" class="semantic-btn btn-search">${icon('search')}搜尋</button>
       </div>
@@ -389,8 +425,14 @@ const redraw = () => keepTableScroll(() => {
 
 onMatch('submit', '[data-member-filter]', (event, form) => {
   event.preventDefault()
-  STATE.keyword = form.querySelector('[name="keyword"]').value
-  STATE.status = form.querySelector('[name="status"]').value
+  const value = name => form.querySelector(`[name="${name}"]`)?.value ?? ''
+  STATE.keyword = value('keyword')
+  STATE.status = value('status')
+  STATE.amountType = value('amountType') || 'balance'
+  STATE.amountMin = value('amountMin')
+  STATE.amountMax = value('amountMax')
+  STATE.loginIp = value('loginIp')
+  STATE.deviceFingerprint = value('deviceFingerprint')
   STATE.page = 1
   redraw()
   const n = visible().length
@@ -400,6 +442,11 @@ onMatch('submit', '[data-member-filter]', (event, form) => {
 onMatch('click', '[data-member-reset]', () => {
   STATE.keyword = ''
   STATE.status = 'all'
+  STATE.amountType = 'balance'
+  STATE.amountMin = ''
+  STATE.amountMax = ''
+  STATE.loginIp = ''
+  STATE.deviceFingerprint = ''
   STATE.page = 1
   const form = document.querySelector('[data-member-filter]')
   form?.reset()

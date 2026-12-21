@@ -45,7 +45,7 @@ function filtered() {
   return rows.filter(row => !row.completed && row.branch === applied.branch &&
     contains(`${row.uid} ${row.account}`, applied.uid) && contains(row.agent, applied.agent) && contains(row.id, applied.order) &&
     (applied.status==='全部審核狀態'||rowState(row)===applied.status) &&
-    (applied.count==='全部次數'||row.count===(applied.count==='首轉點'?1:2)) &&
+    (applied.count==='全部次數'||row.count===(applied.count==='首提款'?1:2)) &&
     (applied.min===''||row.amount>=Number(applied.min)) && (applied.max===''||row.amount<=Number(applied.max)) &&
     (!applied.account||accountNo(row)===applied.account.trim()) && (!applied.ip||row.ip===applied.ip.trim()) &&
     contains(row.fingerprint, applied.device) && (!applied.start||row.time>=applied.start) && (!applied.end||row.time<=applied.end))
@@ -56,13 +56,13 @@ function searchMarkup() {
   return `${filterToggle('risk-search-panel')}<form id="risk-search-panel" class="source-filter card example-filter risk-search" data-risk-search><p class="component-description risk-search-note">※可查詢 60 天內紀錄</p>
     <div class="source-filter-grid">
       ${select('branch','平台名稱',['101 BEST','DEMO03'])}
-      <div class="filter-field filter-span-2"><label id="risk-date-label">申請時間</label><div class="date-range-host" data-date-range data-past-year="true" data-start="${esc(draft.start)}" data-end="${esc(draft.end)}" ${!draft.start?'data-empty="true"':''} aria-labelledby="risk-date-label"></div></div>
+      <div class="filter-field"><label id="risk-date-label">申請時間</label><div class="date-range-host" data-date-range data-past-year="true" data-start="${esc(draft.start)}" data-end="${esc(draft.end)}" ${!draft.start?'data-empty="true"':''} aria-labelledby="risk-date-label"></div></div>
       ${input('uid','UID／會員帳號','請輸入 UID／帳號')}${input('agent','上級代理','代理帳號','maxlength="20"')}
       ${select('status','審核狀態',['全部審核狀態','待審核','處理中'])}
-      ${select('count','轉點次數',['全部次數','首轉點','次轉點'])}
-      ${input('order','轉點 ID','請輸入轉點 ID','maxlength="100"')}
-      <div class="filter-field filter-span-2 amount-range-field"><label for="risk-min">轉點金額</label><div class="amount-range-control"><input id="risk-min" class="control amount" name="min" type="number" min="0" step="0.01" value="${esc(draft.min)}" placeholder="最低" aria-label="最低轉點金額"><span>～</span><input class="control amount" name="max" type="number" min="0" step="0.01" value="${esc(draft.max)}" placeholder="最高" aria-label="最高轉點金額"></div></div>
-      ${input('account','轉點帳號','請輸入帳號／地址')}${input('ip','IP 地址','請輸入 IP 地址')}${input('device','設備指紋','請輸入設備指紋')}
+      ${select('count','提款次數',['全部次數','首提款','次提款'])}
+      ${input('order','提款 ID','請輸入提款 ID','maxlength="100"')}
+      <div class="filter-field amount-range-field"><label for="risk-min">提款金額</label><div class="amount-range-control"><input id="risk-min" class="control amount" name="min" type="number" min="0" step="0.01" value="${esc(draft.min)}" placeholder="最低" aria-label="最低提款金額"><span>～</span><input class="control amount" name="max" type="number" min="0" step="0.01" value="${esc(draft.max)}" placeholder="最高" aria-label="最高提款金額"></div></div>
+      ${input('account','提款帳號','請輸入帳號／地址')}${input('ip','IP 地址','請輸入 IP 地址')}${input('device','設備指紋','請輸入設備指紋')}
       <div class="source-filter-actions">${action(`${icon('reset')}重置`,'btn-neutral','reset')}<button type="submit" class="semantic-btn btn-search">${icon('search')}搜尋</button></div>
     </div>
     <p class="error-text" data-risk-search-error role="alert"></p>
@@ -93,8 +93,8 @@ function cardsMarkup(list) {
       meta: [
         ['UID／會員帳號', `${link(row.uid, 'member', row.id)}<br>${esc(row.account)}`],
         ['真實姓名／上級代理', `${esc(row.name)}<br>${esc(row.agent)}`],
-        ['層級／轉點渠道', `<span class="risk-level risk-level-${row.level.slice(-1)}"></span>${row.level}<br>${esc(row.bank)}`],
-        ['轉點金額', money(row.amount)],
+        ['層級／提款渠道', `<span class="risk-level risk-level-${row.level.slice(-1)}"></span>${row.level}<br>${esc(row.bank)}`],
+        ['提款金額', money(row.amount)],
         ['稽核／扣除行政費', `<span class="badge ${row.audit === '通過' ? 'active-b' : 'risk-b'}">${row.audit}</span> ${link(money(row.fee), 'audit', row.id)}`],
         ['異動前／後餘額', `${money(row.before)}<br>${money(row.after)}`],
         ['IP 地址', esc(row.ip)],
@@ -111,10 +111,10 @@ function cardsMarkup(list) {
 // （ID、帳號、代理、渠道、IP、指紋、瀏覽器），要比大小的數字靠右（四個金額欄），
 // 只用來辨識的短標記置中（時間、層級、稽核、狀態、操作）＝ 留空。
 const COLUMNS = [
-  ['id', '轉點 ID', 210, 'left'], ['time', '申請時間', 180], ['uid', 'UID', 100, 'left'],
+  ['id', '提款 ID', 210, 'left'], ['time', '申請時間', 180], ['uid', 'UID', 100, 'left'],
   ['account', '會員帳號／真實姓名', 160, 'left'], ['agent', '上級代理', 150, 'left'], ['level', '層級', 100],
-  ['bank', '轉點渠道', 140, 'left'], ['audit', '稽核', 90], ['fee', '扣除行政費', 120, 'right'],
-  ['amount', '轉點金額', 130, 'right'], ['before', '異動前餘額', 130, 'right'], ['after', '異動後餘額', 130, 'right'],
+  ['bank', '提款渠道', 140, 'left'], ['audit', '稽核', 90], ['fee', '扣除行政費', 120, 'right'],
+  ['amount', '提款金額', 130, 'right'], ['before', '異動前餘額', 130, 'right'], ['after', '異動後餘額', 130, 'right'],
   ['state', '狀態', 110], ['ip', 'IP 地址', 145, 'left'], ['fingerprint', '設備指紋', 170, 'left'],
   ['browser', '瀏覽器與版本', 195, 'left'], ['actions', '風控審核', 170],
 ].map(([key, label, width, align], index, all) => ({
@@ -125,7 +125,7 @@ const COLUMNS = [
 
 const GROUPS = [
   { label: '玩家信息', span: 7 },
-  { label: '轉點資訊', span: 6 },
+  { label: '提款資訊', span: 6 },
   { label: '設備資訊', span: 3 },
   { label: '操作', span: 1 },
 ]
@@ -166,7 +166,7 @@ function listMarkup() {
       rows: tableRows(current),
       page, pageSize, total: list.length,
       scroll: '2430px',
-      caption: '轉點審核－風控',
+      caption: '提款審核－風控',
     })}
   </section>`
 }
@@ -174,7 +174,7 @@ function pageButton(label,value,disabled,aria) { return `<button type="button" c
 export function renderRiskAudit() {
   return `<section class="example-page example-audit-page" data-risk-page-root>
     <div class="guide-section-heading">
-      <h2>轉點審核－風控</h2>
+      <h2>提款審核－風控</h2>
       <p class="component-description">組合範例（審核型），照正式後台 <code>riskControlWithdrawalAudit/index.vue</code> 做。這一型的重點不在版面而在流程：17 欄要橫向捲動且操作欄固定、打開審核就先認領這一筆、自動刷新不能把別人正在看的資料抽掉。</p>
     </div>
     ${searchMarkup()}
@@ -184,7 +184,7 @@ export function renderRiskAudit() {
       <ul>
         <li><strong>表格</strong>：17 欄與兩層表頭都由共用的 <code>dataTable()</code> 畫，分組列、固定操作欄、橫向捲動與分頁全在元件裡，頁面不自己兜一套分頁</li>
         <li><strong>固定欄</strong>：操作欄釘在右側，hover 時底色跟著整列變，否則橫捲時整列會斷開</li>
-        <li><strong>抽屜</strong>：轉點明細與稽核詳情是唯讀資訊，用右側抽屜，底部只有「關閉」</li>
+        <li><strong>抽屜</strong>：提款明細與稽核詳情是唯讀資訊，用右側抽屜，底部只有「關閉」</li>
         <li><strong>彈窗</strong>：通過／不通過要填備註並做決定，所以用置中彈窗；打開就先認領，取消也保留認領狀態</li>
         <li><strong>載入與空狀態</strong>：篩不到資料時用共用空狀態，搜尋條件的錯誤留在篩選列裡</li>
         <li><strong>自動刷新</strong>：彈窗開著或分頁在背景時不刷新，不能把人正在看的那一筆抽掉</li>
@@ -209,9 +209,9 @@ function readDraft() {
   const host=form.querySelector('[data-date-range]'); draft.start=host.dataset.start||'';draft.end=host.dataset.end||''
 }
 function validate() {
-  if (['min','max'].some(key=>draft[key]!==''&&(!Number.isFinite(Number(draft[key]))||Number(draft[key])<0))) return '轉點金額不得小於 0。'
+  if (['min','max'].some(key=>draft[key]!==''&&(!Number.isFinite(Number(draft[key]))||Number(draft[key])<0))) return '提款金額不得小於 0。'
   if(draft.min!==''&&draft.max!==''&&Number(draft.min)>Number(draft.max))return '最低金額不得大於最高金額。'
-  if(draft.order && draft.order.length<3)return '轉點 ID 請至少輸入 3 個字元。'
+  if(draft.order && draft.order.length<3)return '提款 ID 請至少輸入 3 個字元。'
   if(draft.agent && draft.agent.length<3)return '代理帳號請至少輸入 3 個字元。'
   if(draft.ip && !validIP(draft.ip))return '請輸入有效的 IP 地址。'
   if(draft.start&&draft.end){const span=new Date(draft.end.replace(' ','T'))-new Date(draft.start.replace(' ','T'));if(!Number.isFinite(span)||span<0||span>=90*86400000)return '申請時間請選擇不超過 90 天的有效區間。'}
@@ -233,9 +233,9 @@ function personal(row) { return fields('個人信息',[['UID',row.uid],['玩家�
 function detailMarkup(row, decision='') {
   const unit=value=>`${money(value)} ${row.currency}`
   const payment = row.channel==='bank' ? [['銀行卡姓名',row.name],['銀行名稱',row.bank],['帳號',row.bankAccount]] : row.channel==='wallet' ? [['E-wallet',row.bank],['名',row.firstName],['姓',row.lastName],['帳號',row.walletAccount],['手機號碼',row.phone]] : [['虛擬貨幣錢包','USDT'],['鏈','TRC20'],['地址',row.address]]
-  return `${personal(row)}${fields('轉點細節',[
-    ['轉點 ID',row.id],['第三方訂單號',row.thirdParty],['申請時間',row.time],['申請轉點金額',unit(row.amount)],['首轉點／次轉點',row.count===1?'是，首轉點':row.count===2?'是，次轉點':'否'],['審核狀態',decision?stateBadge(decision):row.completed||rowState(row)],['稽核',{html:`${stateBadge(row.audit).html}，扣除行政費 ${unit(row.fee)}`}],['手續費',unit(row.serviceFee)],['轉點淨額',unit(row.net)],['異動前餘額',unit(row.before)],['異動後餘額',unit(row.after)],['轉點渠道／幣種',`${row.channel==='bank'?'銀行卡':row.bank}／${row.currency}`],['匯率',row.rate]
-  ])}<div class="risk-actual"><span>會員實收</span><strong>${unit(row.net)}</strong></div>${fields('轉點資訊',payment)}${fields('設備資訊',[['IP 地址',row.ip],['設備指紋',row.fingerprint],['瀏覽器與版本',row.browser]])}`
+  return `${personal(row)}${fields('提款細節',[
+    ['提款 ID',row.id],['第三方訂單號',row.thirdParty],['申請時間',row.time],['申請提款金額',unit(row.amount)],['首提款／次提款',row.count===1?'是，首提款':row.count===2?'是，次提款':'否'],['審核狀態',decision?stateBadge(decision):row.completed||rowState(row)],['稽核',{html:`${stateBadge(row.audit).html}，扣除行政費 ${unit(row.fee)}`}],['手續費',unit(row.serviceFee)],['提款淨額',unit(row.net)],['異動前餘額',unit(row.before)],['異動後餘額',unit(row.after)],['提款渠道／幣種',`${row.channel==='bank'?'銀行卡':row.bank}／${row.currency}`],['匯率',row.rate]
+  ])}<div class="risk-actual"><span>會員實收</span><strong>${unit(row.net)}</strong></div>${fields('提款資訊',payment)}${fields('設備資訊',[['IP 地址',row.ip],['設備指紋',row.fingerprint],['瀏覽器與版本',row.browser]])}`
 }
 function openDrawer(title, body) {
   document.querySelector('#detailDrawerTitle').textContent=title
@@ -244,7 +244,7 @@ function openDrawer(title, body) {
   window.openDetailDrawer()
 }
 function drawer(row,memberOnly=false) {
-  openDrawer(memberOnly?'會員詳情摘要':'轉點明細',memberOnly?personal(row):detailMarkup(row))
+  openDrawer(memberOnly?'會員詳情摘要':'提款明細',memberOnly?personal(row):detailMarkup(row))
 }
 function dialog(title,body,footer='',submit=null,wide=false) {
   const trigger=document.activeElement, node=document.createElement('dialog')
@@ -259,7 +259,7 @@ function review(row,pass) {
   // The original page claims the order as soon as an operator opens the review.
   row.operator='Peggy';redrawList()
   const title=pass?'確認通過':'確認不通過'
-  dialog(title,`<p class="risk-confirm-note">請再次確認以下轉點資訊</p>${detailMarkup(row,pass?'通過':'不通過')}<div class="risk-review-notes">${[['remark','後台備註'],['frontendRemark','前台備註']].map(([key,label])=>`<label>${label}<textarea class="guide-input guide-textarea" name="${key}" rows="3" maxlength="200" placeholder="請輸入${label}"></textarea><span class="risk-note-count" data-note-count="${key}">0 / 200</span></label>`).join('')}</div>`,
+  dialog(title,`<p class="risk-confirm-note">請再次確認以下提款資訊</p>${detailMarkup(row,pass?'通過':'不通過')}<div class="risk-review-notes">${[['remark','後台備註'],['frontendRemark','前台備註']].map(([key,label])=>`<label>${label}<textarea class="guide-input guide-textarea" name="${key}" rows="3" maxlength="200" placeholder="請輸入${label}"></textarea><span class="risk-note-count" data-note-count="${key}">0 / 200</span></label>`).join('')}</div>`,
     `<button type="submit" class="semantic-btn ${pass?'btn-search':'btn-danger'}">${pass?'通過':'不通過'}</button>`, node=>{
       row.remark=node.querySelector('[name="remark"]').value.trim();row.frontendRemark=node.querySelector('[name="frontendRemark"]').value.trim();row.completed=pass?'通過':'不通過'
       redrawList();node.close();message.success(`${row.id} 已${pass?'通過風控審核':'審核不通過'}`)

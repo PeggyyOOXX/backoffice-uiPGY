@@ -16,6 +16,7 @@ import { message } from './message.js'
 import { prepareModal } from './modal-system.js'
 import { icon } from './icons.js'
 import { onMatch } from './delegate.js'
+import { filterToggle } from './filter-toggle.js'
 import './example-page.css'
 import './example-permission.css'
 
@@ -112,6 +113,28 @@ const matrix = () => dataTable({
   pagination: false,
 })
 
+// 站台清單與儀表板、表單頁共用同一組
+const BRANCHES = ['101 BEST', 'DEMO03', 'VIP CLUB']
+let site = BRANCHES[0]
+
+// 正式後台 rolePermission/index.vue 的篩選列只有站台一格。一格也照同一套版面走——
+// 欄數少不是自己排一套的理由。
+const filters = () => `${filterToggle('role-search-panel')}
+  <form id="role-search-panel" class="source-filter card example-filter" data-role-filter>
+    <div class="source-filter-grid">
+      <div class="filter-field">
+        <label for="role-site">站台</label>
+        <select id="role-site" class="control guide-select" name="site" data-filterable>
+          ${BRANCHES.map(name => `<option${site === name ? ' selected' : ''}>${esc(name)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="source-filter-actions">
+        <button type="button" class="semantic-btn btn-neutral" data-role-reset>${icon('reset')}重置</button>
+        <button type="submit" class="semantic-btn btn-search">${icon('search')}搜尋</button>
+      </div>
+    </div>
+  </form>`
+
 const list = () => dataTable({
   name: 'role',
   columns: COLUMNS,
@@ -133,6 +156,7 @@ window.renderExamplePermission = () => `<section class="example-page example-per
     <h2>角色權限</h2>
     <p class="component-description">組合範例（權限矩陣型），照正式後台 <code>rolePermission/index.vue</code> 做。矩陣放在「列表 → 編輯彈窗」的動線裡，重點是父子連動與部分選取：勾編輯會自動補上讀取，取消讀取會一併取消編輯。</p>
   </div>
+  ${filters()}
   <div class="example-toolbar member-actions">
     <button type="button" class="semantic-btn btn-add" data-role-add>${icon('add')}新增角色</button>
   </div>
@@ -145,12 +169,29 @@ window.renderExamplePermission = () => `<section class="example-page example-per
       <li><strong>部分選取</strong>：父層的 indeterminate 代表下層勾了一部分，它不是第三種值</li>
       <li><strong>彈窗</strong>：要做決定才用置中彈窗，footer 取消在前、儲存在後；取消就丟掉草稿，不動列表</li>
       <li><strong>靠左對齊</strong>：整張表只有矩陣首欄靠左，這是規範列出的兩個例外之一</li>
+      <li><strong>搜尋篩選列</strong>：只有站台一格也照同一套版面——標籤在欄位上方、重置在前搜尋在後、手機由 <code>filterToggle()</code> 收合</li>
       <li><strong>訊息提示</strong>：儲存結果用 Toast 並帶角色名稱</li>
     </ul>
   </section>
 </section>`
 
 // --- 互動 ---
+onMatch('submit', '[data-role-filter]', (event, form) => {
+  event.preventDefault()
+  site = form.querySelector('[name="site"]').value
+  redrawList()
+  message.success(`已查詢 ${site} 的角色權限`)
+}, { owner: 'example-permission' })
+
+// 重置是回到預設站台並自動查一次，不是清空
+onMatch('click', '[data-role-reset]', () => {
+  site = BRANCHES[0]
+  const select = document.querySelector('[data-role-filter] [name="site"]')
+  if (select) select.value = site
+  redrawList()
+  message.info('已重置搜尋條件')
+}, { owner: 'example-permission' })
+
 const redrawList = () => {
   const host = document.querySelector('[data-role-list]')
   if (host) host.innerHTML = list()

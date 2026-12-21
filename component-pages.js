@@ -28,7 +28,7 @@ const truncateSection = () => ({
       <table class="tooltip-truncate-table">
         <thead><tr><th>會員編號</th><th>備註</th><th>標籤</th></tr></thead>
         <tbody>
-          <tr><td>MB-009821</td><td class="is-truncate" data-tooltip="這位會員近期有大額轉點行為，已列入觀察名單，請於每日結算後確認其投注紀錄。">這位會員近期有大額轉點行為，已列入觀察名單，請於每日結算後確認其投注紀錄。</td><td class="is-truncate">高風險</td></tr>
+          <tr><td>MB-009821</td><td class="is-truncate" data-tooltip="這位會員近期有大額提款行為，已列入觀察名單，請於每日結算後確認其投注紀錄。">這位會員近期有大額提款行為，已列入觀察名單，請於每日結算後確認其投注紀錄。</td><td class="is-truncate">高風險</td></tr>
           <tr><td>MB-009774</td><td class="is-truncate">正常</td><td class="is-truncate">一般</td></tr>
         </tbody>
       </table>
@@ -150,7 +150,7 @@ window.renderOverlayPage = () => guidePage({
       <h4>「唯讀」不是判準</h4>
       <p class="component-description">先前這一頁寫的是「唯讀用抽屜不用彈窗」，但站上的<strong>活動內容快照</strong>正是一個唯讀彈窗，看的人只能自己猜哪個才算數。真正決定容器的是<strong>動線</strong>（接下來要做什麼）與<strong>內容的形狀</strong>（窄而高，還是需要橫向空間），不是能不能編輯。</p>
       <div class="guide-pair">
-        <div class="is-good"><h4>${icon('checkCircle')}抽屜</h4><p><strong>窄而高</strong>（470px、垂直捲動）。放得下定義列表、時間軸、紀錄列——「一欄一欄往下讀」的東西。會員詳情摘要、登入紀錄、轉點明細、稽核詳情都是這一類。</p></div>
+        <div class="is-good"><h4>${icon('checkCircle')}抽屜</h4><p><strong>窄而高</strong>（470px、垂直捲動）。放得下定義列表、時間軸、紀錄列——「一欄一欄往下讀」的東西。會員詳情摘要、登入紀錄、提款明細、稽核詳情都是這一類。</p></div>
         <div class="is-good"><h4>${icon('checkCircle')}彈窗</h4><p><strong>寬而有限高</strong>。放得下語系頁籤、兩欄對照、表單。活動內容快照有四個語系頁籤，抽屜塞不下，所以它是彈窗——理由是形狀，不是因為它唯讀。</p></div>
       </div>`,
     },

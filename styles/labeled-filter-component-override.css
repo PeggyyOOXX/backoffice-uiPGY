@@ -21,9 +21,6 @@
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
-.filter-span-2 {
-  grid-column: span 2;
-}
 /* 容器允許換行。按鈕本身的 nowrap 不動——按鈕文字被截成「確認新…」比換行糟得多，
    AGENTS 的「放不下就換行，不縮按鈕」講的就是這件事。這裡放寬的是容器，不是按鈕。 */
 .source-filter-actions {
@@ -68,7 +65,6 @@
   .source-filter-grid {
     grid-template-columns: 1fr;
   }
-  .filter-span-2,
   .source-filter-actions {
     grid-column: 1;
   }

@@ -39,7 +39,7 @@ const MODES = [
       { key: 'phone', label: '手機號碼' },
       { key: 'email', label: 'Email' },
       { key: 'displayName', label: '真實姓名' },
-      { key: 'withdrawPassword', label: '轉點密碼' },
+      { key: 'withdrawPassword', label: '提款密碼' },
       { key: 'referralCode', label: '推薦碼' },
     ],
   },
